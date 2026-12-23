@@ -1,0 +1,438 @@
+---
+import Page from '../../layouts/Page.astro';
+---
+<Page title="Decoding the brain, Nathan Jimenez" description="Someone looks at a picture while a cap records their brain. Our models guess which of 200 pictures it was." theme="#04183a" icon="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%2304183a' d='M0 0h20v20H0z'/%3E%3Cellipse cx='10' cy='10' rx='8' ry='7' fill='%23ebbdc8'/%3E%3Cg fill='%23fdb515' stroke='%2304183a'%3E%3Ccircle cx='7' cy='8' r='2'/%3E%3Ccircle cx='13' cy='8' r='2'/%3E%3Ccircle cx='10' cy='13' r='2'/%3E%3C/g%3E%3C/svg%3E" root="../../">
+<Fragment slot="head">
+<style is:inline>
+:root{--stage:#04183a;--porcelain:#f3efe6;--soft:#c3cee0;--page:#f4f5f7;--ink:#0d1a30;--muted:#4b586e;--accent:#0b3270;--rule:#cdd4df;--gold:#fdb515;--pink:#ebbdc8;--pad:clamp(1.25rem,5vw,5rem)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--page);color:var(--ink);font:400 1.0625rem/1.6 Hanken,system-ui,sans-serif;overflow-x:hidden}
+h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;text-wrap:balance}
+p,li{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+::selection{background:var(--gold);color:var(--stage)}
+img,svg,canvas{display:block;max-width:100%}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html:not(.js) .jsonly,.nogl .jsonly{display:none!important}
+.js:not(.nogl) .nojs{display:none}
+.skip{position:absolute;left:-999px;top:0;z-index:20;background:var(--porcelain);color:var(--ink);padding:.6rem 1rem}
+.skip:focus{left:8px;top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+h2{font-size:clamp(2.4rem,4.3vw,4rem);line-height:1.04;color:var(--accent)}
+
+/* ---------- opening ---------- */
+.open{display:grid;grid-template-columns:minmax(24rem,39%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"nav view" "words view" "words cap";min-height:clamp(680px,100vh,1000px);min-height:clamp(680px,100svh,1000px);background:var(--stage);color:var(--porcelain)}
+nav{grid-area:nav;display:flex;align-items:baseline;gap:clamp(.8rem,1.4vw,1.5rem);padding:1.1rem clamp(1.25rem,3.4vw,4rem) 0;position:relative;z-index:2}
+nav a{padding:.6rem 0;text-decoration:none;font-weight:500}
+nav a.me{white-space:nowrap;margin-right:auto;font:400 1.2rem/1.4 Gloock,serif}
+nav a:hover{text-decoration:underline}
+.intro{grid-area:words;display:flex;flex-direction:column;justify-content:center;padding:1rem 0 1.5rem clamp(1.25rem,3.4vw,4rem);position:relative;z-index:1;min-width:0}
+h1{font-size:clamp(3rem,min(5.4vw,10.4vh),6rem);line-height:1;letter-spacing:-.012em}
+.line{font-size:clamp(1.1rem,1.45vw,1.35rem);line-height:1.42;margin-top:1rem;max-width:22em}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:1.6rem;max-width:30rem}
+.sets button{min-height:56px;padding:.5rem .5rem;border-radius:14px;border:1.5px solid rgb(195 206 224/.45);background:transparent;font-weight:600;font-size:.9375rem;line-height:1.2;transition:transform .12s ease-out,background-color .15s,color .15s,border-color .15s}
+.sets button span{display:block;font-weight:400;font-variant-numeric:tabular-nums}
+@media (hover:hover){.sets button:hover{border-color:var(--porcelain)}}
+.sets button:active{transform:scale(.97)}
+.sets button[aria-pressed=true]{background:var(--porcelain);border-color:var(--porcelain);color:var(--stage)}
+.result{margin-top:1.1rem;max-width:30rem}
+.score{display:flex;align-items:center;gap:1.1rem}
+.num{font:400 clamp(4.2rem,min(7.4vw,13vh),6.5rem)/1 Gloock,serif;font-variant-numeric:lining-nums;min-width:2.1em}
+.of{font-weight:600;line-height:1.35}
+.of span{display:block;font-weight:400;color:var(--soft)}
+.say{min-height:3.2em;line-height:1.6;margin-top:.5rem}
+.list{list-style:none;margin-top:1.5rem;max-width:30rem}
+.list li{padding:.6rem 0;border-top:1px solid rgb(195 206 224/.3)}
+.list b{font:400 2rem/1.1 Gloock,serif;display:block}
+.chance{margin-top:.4rem;color:var(--soft)}
+.facts{list-style:none;color:var(--soft);margin-top:1.1rem;font-size:.9375rem;line-height:1.6;}
+.view{grid-area:view;position:relative;min-width:0;min-height:0}
+.view canvas,.view img{position:absolute;inset:0;width:100%;height:100%}
+.view img{object-fit:contain;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent);mask-image:radial-gradient(closest-side,#000 70%,transparent)}
+.view canvas{opacity:0;touch-action:pan-y;cursor:grab;transition:opacity .4s ease-out}
+.view canvas:active{cursor:grabbing}
+.view canvas:focus-visible{outline-offset:-6px;outline-color:var(--soft)}
+.gl canvas{opacity:1}
+.gl img{visibility:hidden}
+.hint{position:absolute;right:clamp(1.25rem,3.4vw,4rem);top:1.6rem;font-size:.875rem;color:var(--soft);pointer-events:none;visibility:hidden}
+.gl .hint{visibility:visible}
+.cap{grid-area:cap;color:var(--soft);font-size:.8125rem;line-height:1.5;padding:0 clamp(1.25rem,3.4vw,4rem) 1.1rem 1rem;text-align:right;justify-self:end;max-width:50rem}
+
+/* ---------- how a guess is made ---------- */
+.wrap{max-width:1360px;margin:0 auto;padding:clamp(3.25rem,5vw,4.5rem) var(--pad)}
+.how p.text{margin-top:1rem;max-width:36em;font-size:1.1875rem}
+.flow{display:grid;grid-template-columns:minmax(0,13rem) auto auto auto minmax(0,27rem);justify-content:space-between;align-items:center;column-gap:clamp(.5rem,1.6vw,1.5rem);margin-top:clamp(2rem,3.5vw,2.75rem);list-style:none}
+.flow figcaption,.flow .lab{font-size:.9375rem;line-height:1.4;color:var(--muted);margin-top:.6rem;text-align:center}
+.flow .lab b{display:block;color:var(--ink);font-weight:600}
+.cell svg{margin:0 auto;width:100%;height:auto}
+.enc{display:grid;place-items:center;width:clamp(7.5rem,11vw,10rem);aspect-ratio:1/1.05;background:var(--accent);color:#fff;font:400 1.5rem/1 Gloock,serif;clip-path:polygon(0 0,100% 22%,100% 78%,0 100%)}
+.arrow{width:clamp(2rem,4.5vw,4.5rem);height:14px;fill:none;stroke:var(--ink);stroke-width:1.5}
+.space{background:#fff;border:1px solid var(--rule);border-radius:6px}
+.space text{font:600 16px Hanken,sans-serif;fill:var(--ink);text-anchor:middle}
+.space .tile{fill:#fff;stroke:var(--accent);stroke-width:1.2}
+.space .near{fill:var(--accent);stroke:var(--accent)}
+.space text.on{fill:#fff}
+
+/* ---------- what it relies on ---------- */
+.rely{background:#fff}
+.rely .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"head chart" "take chart";grid-template-rows:auto 1fr;column-gap:clamp(2rem,5vw,5rem)}
+.rely .head{grid-area:head}
+.rely .head p{margin-top:1.1rem;max-width:30em}
+.take{grid-area:take;font:400 clamp(1.55rem,2.4vw,2.15rem)/1.28 Gloock,serif;margin-top:2rem;max-width:18em;align-self:start;color:var(--accent)}
+figure.chart{grid-area:chart;align-self:center}
+.bars{list-style:none}
+.bars li{display:grid;grid-template-columns:12rem minmax(0,1fr);align-items:center;column-gap:1rem;min-height:3.5rem}
+.bars .name{font-weight:500;line-height:1.3;text-align:right}
+.track{position:relative;align-self:stretch;border-left:1.5px solid var(--ink);display:flex;align-items:center;container-type:inline-size}
+.bar{display:block;height:14px;width:calc((100cqw - 3.6rem) * var(--v) / 55.3);background:var(--accent);border-radius:0 3px 3px 0;flex:none}
+.val{padding-left:.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.target .bar{background:var(--gold)}
+.target .name{font-weight:700}
+.chart figcaption{margin-top:1.1rem;color:var(--muted);font-size:.875rem}
+.chart figcaption p+p{color:var(--ink);font-size:1.0625rem;margin-top:.4rem}
+
+/* ---------- my part, team, links ---------- */
+.mine{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);column-gap:clamp(2rem,4vw,4rem);align-items:start}
+.mine ul{list-style:none}
+.mine li{font-size:1.1875rem;line-height:1.55;padding:1.05rem 0;border-top:1px solid var(--rule);max-width:36em}
+.mine li:last-child{border-bottom:1px solid var(--rule)}
+footer{background:var(--stage);color:var(--porcelain);padding:2.5rem var(--pad) 1rem}
+footer>div{max-width:1200px;margin:0 auto}
+.team{margin-top:1.1rem;color:var(--muted)}
+#words{background:#fff;border-top:10px solid var(--stage);scroll-margin-top:0}
+#words .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2rem clamp(2rem,6vw,6rem);align-items:center}
+#words h2{margin-bottom:1.25rem}
+#words p{max-width:34em;margin-top:.85rem}
+#words h3{font:700 1.0625rem/1.4 Hanken,sans-serif;margin-top:1.5rem}
+#words h3+p{margin-top:.2rem}
+#words .built{color:var(--muted)}
+.words-fig svg{width:100%;max-width:31rem;height:auto;margin:0 auto;font:400 14px Hanken,sans-serif;text-anchor:middle;fill:var(--ink)}
+.words-fig .s{font-weight:600;font-size:13px}
+.words-fig .on{fill:#fff}
+.words-fig .big{font:400 19px Gloock,serif}
+.words-fig .ln{fill:none;stroke:var(--ink);stroke-width:1.5}
+.team span{white-space:nowrap}
+.credit{color:var(--soft);font-size:.875rem}
+.next{margin-top:1.2rem;border-top:1px solid rgb(195 206 224/.35);padding-top:1.4rem}
+.next p{color:var(--soft)}
+.next .big{display:inline-flex;align-items:center;gap:.4em;font:400 clamp(2rem,4.4vw,3.75rem)/1.1 Gloock,serif;text-decoration:none;margin-top:.35rem}
+.next .big:hover{text-decoration:underline}
+.next svg{width:.7em;height:.7em;flex:none;fill:none;stroke:var(--gold);stroke-width:2;transition:transform .2s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.next .big:hover svg{transform:translateX(.18em)}}
+.end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 2rem;margin-top:1rem}
+.end a{display:inline-block;padding:.6rem 0}
+
+/* ---------- narrower ---------- */
+@media (max-width:1099px){
+  .flow{grid-template-columns:minmax(0,1fr);justify-items:center;row-gap:1rem;max-width:26rem;margin-inline:auto}
+  .flow>li{width:100%;display:flex;flex-direction:column;align-items:center}
+  .flow .cell:first-child svg{max-width:12rem}
+  .arrow{transform:rotate(90deg);width:2.25rem;margin-block:.4rem}
+  .enc{width:9rem;aspect-ratio:1.3;clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
+}
+@media (max-width:899px){
+  .open{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"nav" "words" "cap";min-height:0}
+  nav{padding:.5rem var(--pad) 0}
+  .intro{display:contents}
+  .open{grid-template-areas:"nav" "title" "view" "ctl" "cap"}
+  h1{grid-area:title;font-size:clamp(2.4rem,10.6vw,4.5rem);padding:.4rem var(--pad) 0}
+  .line{display:none}
+  .open>.intro>.line{display:block;grid-area:line;margin:.5rem var(--pad) 0;font-size:1.0625rem}
+  .open{grid-template-areas:"nav" "title" "line" "view" "ctl" "cap"}
+  .ctl{grid-area:ctl;padding:0 var(--pad)}
+  .view{grid-area:view;height:clamp(270px,39svh,520px)}
+  .hint{display:none}
+  .sets{margin:0 auto}
+  .result{margin:.7rem auto 0}
+  .facts{margin:.9rem auto 0;max-width:30rem}
+  .list{margin-inline:auto}
+  .cap{text-align:left;justify-self:center;max-width:32.5rem;width:100%;padding:1rem var(--pad) 1.5rem}
+  .rely .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "chart" "take";grid-template-rows:auto}
+  figure.chart{margin-top:2rem}
+  .mine,#words .wrap{grid-template-columns:minmax(0,1fr)}
+  .mine ul{margin-top:1.5rem}
+}
+@media (max-width:559px){
+  .bars li{grid-template-columns:minmax(0,1fr);min-height:0;padding:.35rem 0}
+  .bars .name{text-align:left}
+  .track{height:1.7rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+<script is:inline>document.documentElement.classList.add('js')</script>
+</Fragment>
+<a class="skip" href="#how">Skip to how a guess is made</a>
+<main>
+<div class="open">
+  <nav aria-label="Main"><a class="me" href="../../">Nathan Jimenez</a><a href="../../#work">Work</a><a href="../../#about">About</a><a href="#contact">Contact</a></nav>
+  <header class="intro">
+    <h1>Decoding the brain</h1>
+    <p class="line">Someone looks at a picture while a cap records their brain. Our models guess which of 200 pictures it was.</p>
+    <div class="ctl">
+      <div class="sets jsonly" role="group" aria-label="Electrodes used">
+        <button type="button" data-set="full" aria-pressed="true">Full cap<i class="sr">,</i> <span>63</span></button>
+        <button type="button" data-set="back" aria-pressed="false">Back of the head<i class="sr">,</i> <span>8</span></button>
+        <button type="button" data-set="head" aria-pressed="false">Headset positions<i class="sr">,</i> <span>8</span></button>
+      </div>
+      <div class="result jsonly" aria-live="polite" aria-atomic="true">
+        <div class="score"><p class="num" id="num">55%</p><p class="of">right picture picked first<span>Chance is 0.5%.</span></p></div>
+        <p class="say" id="say">All 63 electrodes.</p>
+      </div>
+      <div class="nojs">
+        <ul class="list">
+          <li><b>55%</b>All 63 electrodes.</li>
+          <li><b>54%</b>Eight electrodes near the visual cortex do almost as well.</li>
+          <li><b>16%</b>Eight at the positions a consumer headset uses, mostly front and center, lose most of it.</li>
+        </ul>
+        <p class="chance">Right picture picked first. Chance is 0.5%.</p>
+      </div>
+      <ul class="facts">
+        <li>Neurotech at Berkeley, since January 2026</li>
+        <li>Two team projects, pictures and words</li>
+        <li>Picture study in progress</li>
+      </ul>
+    </div>
+  </header>
+  <div class="view" id="view">
+    <img src="still-brain.jpg" width="960" height="720" alt="Render of a pink human cortex seen from the left">
+    <canvas class="jsonly" tabindex="0" role="img" aria-label="Pink cortex with 63 electrodes. All are lit. Arrow keys turn it."></canvas>
+    <p class="hint jsonly" aria-hidden="true">Drag to turn</p>
+  </div>
+  <p class="cap">Average cortex surface, approximate electrode positions. Average of 10 people, 80 viewings per picture. Headset positions were picked from the lab cap, not recorded on a headset.</p>
+</div>
+
+<section class="how" id="how" aria-labelledby="h-how">
+  <div class="wrap">
+    <h2 id="h-how">How a guess is made</h2>
+    <p class="text">The encoder turns one second of signal into a point in a space where pictures already have places. The closest picture is the guess. None of the 200 test objects appear in training.</p>
+    <ol class="flow">
+      <li class="cell"><svg viewBox="-102 -108 204 210" role="img" aria-label="Map of the 63 electrodes on the head, seen from above"><path d="M-11 -96L0 -107L11 -96" fill="none" stroke="#0d1a30" stroke-width="1.5"/><circle r="97" fill="none" stroke="#0d1a30" stroke-width="1.5"/><g fill="#0b3270"><circle cx="-20.1" cy="-68" r="4.4"/><circle cx="19.4" cy="-68.2" r="4.4"/><circle cx="-39.2" cy="-61" r="4.4"/><circle cx="-20.5" cy="-56.7" r="4.4"/><circle cx="-0.2" cy="-54.6" r="4.4"/><circle cx="20.8" cy="-56.4" r="4.4"/><circle cx="38.7" cy="-61.3" r="4.4"/><circle cx="-56.2" cy="-47.8" r="4.4"/><circle cx="-43.5" cy="-44.1" r="4.4"/><circle cx="-29.5" cy="-41.2" r="4.4"/><circle cx="-14.8" cy="-39.5" r="4.4"/><circle cx="15.3" cy="-39.8" r="4.4"/><circle cx="29.8" cy="-41.9" r="4.4"/><circle cx="43.9" cy="-44" r="4.4"/><circle cx="56" cy="-48" r="4.4"/><circle cx="-82" cy="-32" r="4.4"/><circle cx="-69.2" cy="-27.2" r="4.4"/><circle cx="-52.9" cy="-24.8" r="4.4"/><circle cx="-35.4" cy="-23.6" r="4.4"/><circle cx="-17.6" cy="-22.3" r="4.4"/><circle cx="-0.1" cy="-22" r="4.4"/><circle cx="17.7" cy="-22.8" r="4.4"/><circle cx="35.6" cy="-23.9" r="4.4"/><circle cx="52.8" cy="-25.2" r="4.4"/><circle cx="68.8" cy="-28.1" r="4.4"/><circle cx="81.5" cy="-32.9" r="4.4"/><circle cx="-73.9" cy="-1.5" r="4.4"/><circle cx="-55.8" cy="-2.8" r="4.4"/><circle cx="-37.1" cy="-3.4" r="4.4"/><circle cx="-18.2" cy="-3.9" r="4.4"/><circle cx="0" cy="-4" r="4.4"/><circle cx="18.7" cy="-4.1" r="4.4"/><circle cx="37.5" cy="-3.9" r="4.4"/><circle cx="55.9" cy="-3.4" r="4.4"/><circle cx="74" cy="-2.4" r="4.4"/><circle cx="-81.9" cy="27" r="4.4"/><circle cx="-68.7" cy="22.8" r="4.4"/><circle cx="-52.2" cy="18.8" r="4.4"/><circle cx="-34.5" cy="15.7" r="4.4"/><circle cx="-17" cy="13.9" r="4.4"/><circle cx="0" cy="13.5" r="4.4"/><circle cx="17.9" cy="13.8" r="4.4"/><circle cx="35.2" cy="15.4" r="4.4"/><circle cx="52.5" cy="17.9" r="4.4"/><circle cx="68.8" cy="22.5" r="4.4"/><circle cx="82.1" cy="26.6" r="4.4"/><circle cx="-55.9" cy="42.6" r="4.4"/><circle cx="-43" cy="37.1" r="4.4"/><circle cx="-29.1" cy="33.2" r="4.4"/><circle cx="-14.4" cy="31" r="4.4"/><circle cx="-0.1" cy="30.1" r="4.4"/><circle cx="15.2" cy="30.4" r="4.4"/><circle cx="29.6" cy="32.6" r="4.4"/><circle cx="43.1" cy="37.2" r="4.4"/><circle cx="55.9" cy="42.7" r="4.4"/><circle cx="-38.6" cy="55.6" r="4.4"/><circle cx="-21.7" cy="48.6" r="4.4"/><circle cx="-0.2" cy="46.9" r="4.4"/><circle cx="21.4" cy="49.1" r="4.4"/><circle cx="38.5" cy="55.8" r="4.4"/><circle cx="-19.6" cy="62.2" r="4.4"/><circle cx="-0.3" cy="62.9" r="4.4"/><circle cx="19.3" cy="62.3" r="4.4"/></g></svg><p class="lab"><b>Brain signals</b>from the electrodes, one second</p></li>
+      <li aria-hidden="true"><svg class="arrow" viewBox="0 0 40 14" preserveAspectRatio="xMaxYMid meet"><path d="M0 7h38M32 2l6 5-6 5"/></svg></li>
+      <li class="cell"><div class="enc">Encoder</div></li>
+      <li aria-hidden="true"><svg class="arrow" viewBox="0 0 40 14"><path d="M0 7h38M32 2l6 5-6 5"/></svg></li>
+      <li class="cell"><svg class="space" viewBox="0 0 360 300" role="img" aria-label="Illustration of the shared space. 200 pictures have places, among them elephant, banana, jukebox, pug and aircraft carrier. The signal lands as a point closest to pug."><g fill="#9aa6bb"><circle cx="12.1" cy="176.3" r="2.6"/><circle cx="82.4" cy="78.6" r="2.6"/><circle cx="272.6" cy="102.5" r="2.6"/><circle cx="215.2" cy="229" r="2.6"/><circle cx="37.4" cy="196.1" r="2.6"/><circle cx="60.2" cy="172.6" r="2.6"/><circle cx="57.8" cy="278.5" r="2.6"/><circle cx="40" cy="223.5" r="2.6"/><circle cx="38.8" cy="283.1" r="2.6"/><circle cx="111.6" cy="169.6" r="2.6"/><circle cx="116.4" cy="213.7" r="2.6"/><circle cx="63.4" cy="13.6" r="2.6"/><circle cx="61.3" cy="192.9" r="2.6"/><circle cx="101.5" cy="19.1" r="2.6"/><circle cx="78.1" cy="264.4" r="2.6"/><circle cx="162.1" cy="125.1" r="2.6"/><circle cx="180.5" cy="106.7" r="2.6"/><circle cx="209.5" cy="86.4" r="2.6"/><circle cx="36.2" cy="256" r="2.6"/><circle cx="133.7" cy="273.1" r="2.6"/><circle cx="310.9" cy="106.9" r="2.6"/><circle cx="76" cy="159.3" r="2.6"/><circle cx="43.1" cy="84.1" r="2.6"/><circle cx="189.8" cy="87" r="2.6"/><circle cx="29.8" cy="210.4" r="2.6"/><circle cx="290.5" cy="213.1" r="2.6"/><circle cx="279.1" cy="38.1" r="2.6"/><circle cx="131.5" cy="207.6" r="2.6"/><circle cx="211.1" cy="53.8" r="2.6"/><circle cx="104.9" cy="261" r="2.6"/><circle cx="141.6" cy="258.6" r="2.6"/><circle cx="272.3" cy="197.3" r="2.6"/><circle cx="192.3" cy="130.1" r="2.6"/><circle cx="306.2" cy="28.3" r="2.6"/><circle cx="221" cy="189.2" r="2.6"/><circle cx="143.6" cy="83.3" r="2.6"/><circle cx="29.1" cy="165.9" r="2.6"/><circle cx="160.9" cy="12.1" r="2.6"/><circle cx="250" cy="192.2" r="2.6"/><circle cx="109.3" cy="71.5" r="2.6"/><circle cx="265.2" cy="225.7" r="2.6"/><circle cx="329.3" cy="87" r="2.6"/><circle cx="167.5" cy="21.1" r="2.6"/><circle cx="44.7" cy="163.4" r="2.6"/><circle cx="236.1" cy="119" r="2.6"/><circle cx="13.5" cy="30.2" r="2.6"/><circle cx="324.4" cy="158.1" r="2.6"/><circle cx="139.7" cy="59" r="2.6"/><circle cx="161.7" cy="219.3" r="2.6"/><circle cx="198.6" cy="50.6" r="2.6"/><circle cx="231.1" cy="181.3" r="2.6"/><circle cx="111.7" cy="110.7" r="2.6"/><circle cx="311.5" cy="199.3" r="2.6"/><circle cx="302.9" cy="214.3" r="2.6"/><circle cx="228.3" cy="217.2" r="2.6"/><circle cx="96.5" cy="191.4" r="2.6"/><circle cx="296.4" cy="97.5" r="2.6"/><circle cx="39.1" cy="73.7" r="2.6"/><circle cx="331.5" cy="245.2" r="2.6"/><circle cx="153.8" cy="52.2" r="2.6"/><circle cx="191.5" cy="198.4" r="2.6"/><circle cx="92.4" cy="107.6" r="2.6"/><circle cx="305.2" cy="129.6" r="2.6"/><circle cx="173.4" cy="200.1" r="2.6"/><circle cx="23.4" cy="104" r="2.6"/><circle cx="308.8" cy="89.8" r="2.6"/><circle cx="117.8" cy="125.7" r="2.6"/><circle cx="61" cy="101.8" r="2.6"/><circle cx="92.1" cy="279" r="2.6"/><circle cx="86.2" cy="94" r="2.6"/><circle cx="255.3" cy="90.1" r="2.6"/><circle cx="258.4" cy="115.6" r="2.6"/><circle cx="26.2" cy="285" r="2.6"/><circle cx="132.8" cy="181.1" r="2.6"/><circle cx="284.2" cy="276.4" r="2.6"/><circle cx="130.1" cy="146" r="2.6"/><circle cx="329.8" cy="27.7" r="2.6"/><circle cx="254.3" cy="33.4" r="2.6"/><circle cx="168.6" cy="75.4" r="2.6"/><circle cx="97.1" cy="88.1" r="2.6"/><circle cx="247.8" cy="222" r="2.6"/><circle cx="211.5" cy="14.6" r="2.6"/><circle cx="41.7" cy="12.6" r="2.6"/><circle cx="218.2" cy="204.7" r="2.6"/><circle cx="294.5" cy="172.1" r="2.6"/><circle cx="160.6" cy="102.3" r="2.6"/><circle cx="181.9" cy="47.4" r="2.6"/><circle cx="283.7" cy="102.6" r="2.6"/><circle cx="20.8" cy="217" r="2.6"/><circle cx="50.2" cy="190.4" r="2.6"/><circle cx="42.3" cy="135.1" r="2.6"/><circle cx="98.5" cy="213.6" r="2.6"/><circle cx="71.8" cy="147.1" r="2.6"/><circle cx="263.1" cy="16.6" r="2.6"/><circle cx="69.5" cy="86.4" r="2.6"/><circle cx="96" cy="158.7" r="2.6"/><circle cx="341.7" cy="269.8" r="2.6"/><circle cx="139.1" cy="195" r="2.6"/><circle cx="207.2" cy="181.7" r="2.6"/><circle cx="55.5" cy="153.8" r="2.6"/><circle cx="206.4" cy="197.1" r="2.6"/><circle cx="204.6" cy="132.9" r="2.6"/><circle cx="45.9" cy="25.7" r="2.6"/><circle cx="206.5" cy="114.3" r="2.6"/><circle cx="149.1" cy="107.8" r="2.6"/><circle cx="229" cy="42.8" r="2.6"/><circle cx="318.7" cy="27.2" r="2.6"/><circle cx="157.3" cy="199" r="2.6"/><circle cx="15.1" cy="89.3" r="2.6"/><circle cx="77.5" cy="177.7" r="2.6"/><circle cx="164.2" cy="270.2" r="2.6"/><circle cx="346.2" cy="146.8" r="2.6"/><circle cx="187.2" cy="15.9" r="2.6"/><circle cx="109.3" cy="148.1" r="2.6"/><circle cx="327.4" cy="115.9" r="2.6"/><circle cx="27.7" cy="184" r="2.6"/><circle cx="77.3" cy="111.8" r="2.6"/><circle cx="280.6" cy="17.3" r="2.6"/><circle cx="273" cy="88.7" r="2.6"/><circle cx="324.6" cy="170.5" r="2.6"/><circle cx="334" cy="282.1" r="2.6"/><circle cx="107.3" cy="287" r="2.6"/><circle cx="310.9" cy="183.2" r="2.6"/><circle cx="318.6" cy="130.5" r="2.6"/><circle cx="173.9" cy="63" r="2.6"/><circle cx="347.9" cy="31" r="2.6"/><circle cx="92.6" cy="177.2" r="2.6"/><circle cx="187.7" cy="213.6" r="2.6"/><circle cx="79.8" cy="189.6" r="2.6"/><circle cx="120.5" cy="195" r="2.6"/><circle cx="178.2" cy="221.9" r="2.6"/><circle cx="155.1" cy="23.5" r="2.6"/><circle cx="27.4" cy="227.9" r="2.6"/><circle cx="138.1" cy="96.1" r="2.6"/><circle cx="57.9" cy="261.6" r="2.6"/><circle cx="25.4" cy="125.2" r="2.6"/><circle cx="286.2" cy="193.3" r="2.6"/><circle cx="225.1" cy="23.3" r="2.6"/><circle cx="120.5" cy="94.4" r="2.6"/><circle cx="54.8" cy="125.4" r="2.6"/><circle cx="326.1" cy="183.8" r="2.6"/><circle cx="344.6" cy="185.2" r="2.6"/><circle cx="21.4" cy="17.6" r="2.6"/><circle cx="56.5" cy="113.8" r="2.6"/><circle cx="297.1" cy="160.7" r="2.6"/><circle cx="203.6" cy="73.2" r="2.6"/><circle cx="100.8" cy="201.7" r="2.6"/><circle cx="345.8" cy="86.4" r="2.6"/><circle cx="126.6" cy="79.4" r="2.6"/><circle cx="124.7" cy="285.2" r="2.6"/><circle cx="166.6" cy="47.1" r="2.6"/><circle cx="307.3" cy="275.3" r="2.6"/><circle cx="216.9" cy="32.9" r="2.6"/><circle cx="336.8" cy="132.6" r="2.6"/><circle cx="37.3" cy="243" r="2.6"/><circle cx="247.1" cy="121.5" r="2.6"/><circle cx="89.2" cy="139.6" r="2.6"/><circle cx="309.5" cy="169.2" r="2.6"/><circle cx="341.3" cy="16.1" r="2.6"/><circle cx="106.5" cy="124.5" r="2.6"/><circle cx="190.6" cy="111.6" r="2.6"/><circle cx="293.1" cy="114.1" r="2.6"/><circle cx="260" cy="186" r="2.6"/><circle cx="135.4" cy="18.5" r="2.6"/><circle cx="171" cy="97.1" r="2.6"/><circle cx="229.7" cy="287.9" r="2.6"/><circle cx="167.7" cy="231.8" r="2.6"/><circle cx="275" cy="217.4" r="2.6"/><circle cx="148.2" cy="243" r="2.6"/><circle cx="18.3" cy="134.1" r="2.6"/><circle cx="134.6" cy="169" r="2.6"/><circle cx="347.6" cy="227.9" r="2.6"/><circle cx="149" cy="146.5" r="2.6"/><circle cx="325.4" cy="209.4" r="2.6"/><circle cx="83.4" cy="215.8" r="2.6"/><circle cx="38.2" cy="269.5" r="2.6"/><circle cx="342.1" cy="122.9" r="2.6"/><circle cx="66.2" cy="213.7" r="2.6"/><circle cx="179.8" cy="276.1" r="2.6"/><circle cx="19.2" cy="156" r="2.6"/><circle cx="295.2" cy="14.1" r="2.6"/><circle cx="17.6" cy="66.5" r="2.6"/><circle cx="252.6" cy="204.7" r="2.6"/><circle cx="117.7" cy="19" r="2.6"/><circle cx="141.3" cy="234" r="2.6"/><circle cx="203.3" cy="27.1" r="2.6"/><circle cx="160.5" cy="35.5" r="2.6"/><circle cx="181.9" cy="26.6" r="2.6"/><circle cx="12.2" cy="263.2" r="2.6"/><circle cx="115.8" cy="271.1" r="2.6"/><circle cx="174.3" cy="38.7" r="2.6"/><circle cx="196" cy="37.6" r="2.6"/><circle cx="345.6" cy="62.3" r="2.6"/><circle cx="329.1" cy="99.3" r="2.6"/><circle cx="130.3" cy="122.1" r="2.6"/></g><path d="M176 160L236 150" stroke="#0d1a30" stroke-width="2"/><circle cx="176" cy="160" r="9" fill="#fdb515" stroke="#0d1a30" stroke-width="2"/><rect class="tile" x="32" y="33" width="92" height="30" rx="5"/><text x="78" y="53.5">elephant</text><rect class="tile" x="240" y="47" width="84" height="30" rx="5"/><text x="282" y="67.5">jukebox</text><rect class="tile" x="52" y="223" width="80" height="30" rx="5"/><text x="92" y="243.5">banana</text><rect class="tile" x="185" y="237" width="138" height="30" rx="5"/><text x="254" y="257.5">aircraft carrier</text><rect class="tile near" x="236" y="133" width="52" height="30" rx="5"/><text x="262" y="153.5" class="on">pug</text></svg><p class="lab"><b>A point in the same space as the pictures</b>The closest of 200 pictures is the guess</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="rely" aria-labelledby="h-rely">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-rely">What does the decoder rely on?</h2>
+      <p>We remove one kind of information from the signal’s code, such as what category the object is, and measure how far accuracy falls. Removing anything hurts, so we compare against removing something meaningless of the same size.</p>
+    </div>
+    <figure class="chart">
+      <ul class="bars" aria-label="Percent of pictures picked correctly, by what was removed">
+        <li><span class="name">Nothing removed</span><span class="track"><i class="bar" style="--v:55.3"></i><span class="val">55.3</span></span></li>
+        <li><span class="name">Random directions</span><span class="track"><i class="bar" style="--v:45.3"></i><span class="val">45.3</span></span></li>
+        <li><span class="name">Shuffled categories</span><span class="track"><i class="bar" style="--v:26.8"></i><span class="val">26.8</span></span></li>
+        <li><span class="name">Shuffled, same size</span><span class="track"><i class="bar" style="--v:18.2"></i><span class="val">18.2</span></span></li>
+        <li class="target"><span class="name">Object category</span><span class="track"><i class="bar" style="--v:11.8"></i><span class="val">11.8</span></span></li>
+      </ul>
+      <figcaption><p>Percent of pictures picked correctly, full cap, 10 people. Preliminary.</p><p>We repeated this across ten decoders.</p></figcaption>
+    </figure>
+    <p class="take">Against random directions, category looks like a 34 point effect. Against a fair control it is 6.</p>
+  </div>
+</section>
+
+<section class="todo-block" aria-labelledby="h-mine">
+  <div class="wrap mine">
+    <h2 id="h-mine">What else we tried</h2>
+    <div>
+      <ul>
+        <li>We repeated the electrode study on a second decoder, UBP. Placement mattered more than count there too.</li>
+        <li>We tested whether you can choose whose recordings help a new user. Choosing barely mattered. Pretraining on everyone and then tuning on the new person beat every selection method we tried.</li>
+      </ul>
+      <p class="team"><span>Team of 5.</span> <span>Kazuma Hakushi,</span> <span>Navya Sinha,</span> <span>Nathan Jimenez,</span> <span>Karan Singh,</span> <span>Mohammed Saiger.</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="words" aria-labelledby="h-words">
+  <div class="wrap">
+    <div class="about">
+      <h2 id="h-words">Decoding words</h2>
+      <p>An earlier project, in spring 2026, tried to tell which word someone was hearing. The recordings are MEG, which picks up the brain’s magnetic field through sensors in a helmet, while people listened to stories in English.</p>
+      <p>The transformer uses the rest of the sentence to sharpen each guess. We started from a published design (<a href="https://www.nature.com/articles/s41467-025-65499-0">d’Ascoli et al., Nature Communications, 2025</a>), then tried self-supervised pretraining and Llama 3.1 word vectors as targets.</p>
+      <p class="built">Built with a Neurotech at Berkeley team led by Kazuma Hakushi.</p>
+    </div>
+    <figure class="words-fig"><svg viewBox="0 0 352 404" role="img" aria-label="Five words of a sentence, each with its own slice of MEG. A CNN reads each slice. A 16-layer transformer looks across the whole sentence and gives a word vector. The guess is the closest of 250 words.">
+<rect x="14" y="4" width="52" height="26" rx="5" fill="#fff" stroke="#0b3270" stroke-width="1.2"/><text x="40" y="21.5" class="s">word</text><path class="ln" d="M40 30V50"/><rect x="14" y="50" width="52" height="44" rx="4" fill="none" stroke="#0d1a30" stroke-width="1.2"/><g fill="#0b3270"><circle cx="25" cy="62" r="2.6"/><circle cx="35" cy="62" r="2.6"/><circle cx="45" cy="62" r="2.6"/><circle cx="55" cy="62" r="2.6"/><circle cx="25" cy="72" r="2.6"/><circle cx="35" cy="72" r="2.6"/><circle cx="45" cy="72" r="2.6"/><circle cx="55" cy="72" r="2.6"/><circle cx="25" cy="82" r="2.6"/><circle cx="35" cy="82" r="2.6"/><circle cx="45" cy="82" r="2.6"/><circle cx="55" cy="82" r="2.6"/></g><path class="ln" d="M40 94V134"/><path fill="#0b3270" d="M16 134H64L55 170H25Z"/><text x="40" y="156" class="s on">CNN</text><path class="ln" d="M40 170V198M35 192l5 6 5-6"/><rect x="82" y="4" width="52" height="26" rx="5" fill="#fff" stroke="#0b3270" stroke-width="1.2"/><text x="108" y="21.5" class="s">word</text><path class="ln" d="M108 30V50"/><rect x="82" y="50" width="52" height="44" rx="4" fill="none" stroke="#0d1a30" stroke-width="1.2"/><g fill="#0b3270"><circle cx="93" cy="62" r="2.6"/><circle cx="103" cy="62" r="2.6"/><circle cx="113" cy="62" r="2.6"/><circle cx="123" cy="62" r="2.6"/><circle cx="93" cy="72" r="2.6"/><circle cx="103" cy="72" r="2.6"/><circle cx="113" cy="72" r="2.6"/><circle cx="123" cy="72" r="2.6"/><circle cx="93" cy="82" r="2.6"/><circle cx="103" cy="82" r="2.6"/><circle cx="113" cy="82" r="2.6"/><circle cx="123" cy="82" r="2.6"/></g><path class="ln" d="M108 94V134"/><path fill="#0b3270" d="M84 134H132L123 170H93Z"/><text x="108" y="156" class="s on">CNN</text><path class="ln" d="M108 170V198M103 192l5 6 5-6"/><rect x="150" y="4" width="52" height="26" rx="5" fill="#0b3270" stroke="#0b3270" stroke-width="1.2"/><text x="176" y="21.5" class="s on">word</text><path class="ln" d="M176 30V50"/><rect x="150" y="50" width="52" height="44" rx="4" fill="none" stroke="#0d1a30" stroke-width="1.2"/><g fill="#0b3270"><circle cx="161" cy="62" r="2.6"/><circle cx="171" cy="62" r="2.6"/><circle cx="181" cy="62" r="2.6"/><circle cx="191" cy="62" r="2.6"/><circle cx="161" cy="72" r="2.6"/><circle cx="171" cy="72" r="2.6"/><circle cx="181" cy="72" r="2.6"/><circle cx="191" cy="72" r="2.6"/><circle cx="161" cy="82" r="2.6"/><circle cx="171" cy="82" r="2.6"/><circle cx="181" cy="82" r="2.6"/><circle cx="191" cy="82" r="2.6"/></g><path class="ln" d="M176 94V134"/><path fill="#0b3270" d="M152 134H200L191 170H161Z"/><text x="176" y="156" class="s on">CNN</text><path class="ln" d="M176 170V198M171 192l5 6 5-6"/><rect x="218" y="4" width="52" height="26" rx="5" fill="#fff" stroke="#0b3270" stroke-width="1.2"/><text x="244" y="21.5" class="s">word</text><path class="ln" d="M244 30V50"/><rect x="218" y="50" width="52" height="44" rx="4" fill="none" stroke="#0d1a30" stroke-width="1.2"/><g fill="#0b3270"><circle cx="229" cy="62" r="2.6"/><circle cx="239" cy="62" r="2.6"/><circle cx="249" cy="62" r="2.6"/><circle cx="259" cy="62" r="2.6"/><circle cx="229" cy="72" r="2.6"/><circle cx="239" cy="72" r="2.6"/><circle cx="249" cy="72" r="2.6"/><circle cx="259" cy="72" r="2.6"/><circle cx="229" cy="82" r="2.6"/><circle cx="239" cy="82" r="2.6"/><circle cx="249" cy="82" r="2.6"/><circle cx="259" cy="82" r="2.6"/></g><path class="ln" d="M244 94V134"/><path fill="#0b3270" d="M220 134H268L259 170H229Z"/><text x="244" y="156" class="s on">CNN</text><path class="ln" d="M244 170V198M239 192l5 6 5-6"/><rect x="286" y="4" width="52" height="26" rx="5" fill="#fff" stroke="#0b3270" stroke-width="1.2"/><text x="312" y="21.5" class="s">word</text><path class="ln" d="M312 30V50"/><rect x="286" y="50" width="52" height="44" rx="4" fill="none" stroke="#0d1a30" stroke-width="1.2"/><g fill="#0b3270"><circle cx="297" cy="62" r="2.6"/><circle cx="307" cy="62" r="2.6"/><circle cx="317" cy="62" r="2.6"/><circle cx="327" cy="62" r="2.6"/><circle cx="297" cy="72" r="2.6"/><circle cx="307" cy="72" r="2.6"/><circle cx="317" cy="72" r="2.6"/><circle cx="327" cy="72" r="2.6"/><circle cx="297" cy="82" r="2.6"/><circle cx="307" cy="82" r="2.6"/><circle cx="317" cy="82" r="2.6"/><circle cx="327" cy="82" r="2.6"/></g><path class="ln" d="M312 94V134"/><path fill="#0b3270" d="M288 134H336L327 170H297Z"/><text x="312" y="156" class="s on">CNN</text><path class="ln" d="M312 170V198M307 192l5 6 5-6"/>
+<rect x="14" y="200" width="324" height="62" rx="6" fill="#0b3270"/><text x="176" y="227" class="big on">16-layer transformer</text><text x="176" y="248" class="on">looks across the whole sentence</text>
+<path class="ln" d="M176 262V304M171 298l5 6 5-6"/><rect x="92" y="308" width="22" height="22" fill="#fff" stroke="#0b3270" stroke-width="1.5"/><rect x="114" y="308" width="22" height="22" fill="#fff" stroke="#0b3270" stroke-width="1.5"/><rect x="136" y="308" width="22" height="22" fill="#fff" stroke="#0b3270" stroke-width="1.5"/><rect x="158" y="308" width="22" height="22" fill="#fff" stroke="#0b3270" stroke-width="1.5"/><rect x="180" y="308" width="22" height="22" fill="#fff" stroke="#0b3270" stroke-width="1.5"/><rect x="202" y="308" width="22" height="22" fill="#fff" stroke="#0b3270" stroke-width="1.5"/><rect x="224" y="308" width="22" height="22" fill="#fff" stroke="#0b3270" stroke-width="1.5"/><rect x="246" y="308" width="22" height="22" fill="#fff" stroke="#0b3270" stroke-width="1.5"/><text x="176" y="348">a word vector</text>
+<path class="ln" d="M176 356V374M171 368l5 6 5-6"/><text x="176" y="396" class="big">the closest of 250 words</text></svg>
+</figure>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <div>
+    <p class="credit">Picture study data THINGS-EEG2 (Gifford et al., 2022). Decoder NeuroBridge (Zhang et al., 2026).</p>
+    <div class="next">
+      <p>Next project</p>
+      <a class="big" href="../cratescanner/">CrateScanner<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15M11 4l6 6-6 6"/></svg></a>
+      <p class="end"><a href="../../">Back to home</a><a href="mailto:nathan1723@berkeley.edu">nathan1723@berkeley.edu</a></p>
+    </div>
+  </div>
+</footer>
+
+<script is:inline>
+/* the three results work with or without the 3D view */
+(()=>{
+  const data={full:['55%','All 63 electrodes.','All are lit'],
+    back:['54%','Eight electrodes near the visual cortex do almost as well.','Eight at the back of the head are lit'],
+    head:['16%','Eight at the positions a consumer headset uses, mostly front and center, lose most of it.','Eight headset positions are lit']};
+  const buttons=[...document.querySelectorAll('.sets button')], num=document.getElementById('num'), say=document.getElementById('say');
+  let current='full';
+  buttons.forEach(b=>b.onclick=()=>{
+    const k=b.dataset.set;
+    buttons.forEach(o=>o.setAttribute('aria-pressed',o===b));
+    if(k!==current){
+      current=k; num.textContent=data[k][0]; say.textContent=data[k][1];
+      document.querySelector('.view canvas').setAttribute('aria-label','Pink cortex with 63 electrodes. '+data[k][2]+'. Arrow keys turn it.');
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)[num,say].forEach(e=>e.animate([{opacity:.15,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'}));
+    }
+    dispatchEvent(new CustomEvent('set',{detail:k}));
+  });
+})();
+</script>
+<script is:inline type="module">
+const root=document.documentElement, view=document.getElementById('view'), canvas=view.querySelector('canvas');
+const fail=e=>{if(e)console.error(e);root.classList.add('nogl');view.classList.remove('gl')};
+async function main(){
+const THREE=await import('../../assets/three/three.module.min.js');
+const {loadBrain}=await import('../../assets/brain.js');
+const [{geometry,positions},list]=await Promise.all([loadBrain(),fetch('electrodes.json').then(r=>r.json())]);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.toneMapping=THREE.NeutralToneMapping;
+const scene=new THREE.Scene();
+const light=(c,i,p)=>{const l=new THREE.DirectionalLight(c,i);l.position.set(...p);scene.add(l)};
+light('#fff0e4',2.3,[-2,2.5,2.5]); light('#dfe9ff',2.4,[2.5,1,-1.5]); light('#ffd9e2',.5,[1,-1,2]);
+scene.add(new THREE.HemisphereLight('#eef2fb','#22345c',1.15));
+const mat=new THREE.MeshStandardMaterial({color:'#ebb8c6',roughness:.66});
+mat.onBeforeCompile=s=>{
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float sulc;varying float vS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvS=sulc;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vS;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(1.),vec3(.55,.33,.37),smoothstep(.22,.85,vS));');
+};
+geometry.morphAttributes={};
+geometry.computeBoundingBox();
+const C=geometry.boundingBox.getCenter(new THREE.Vector3());
+const turn=new THREE.Group(), body=new THREE.Group(); body.position.copy(C).negate(); turn.add(body); scene.add(turn);
+body.add(new THREE.Mesh(geometry,mat));
+
+/* each electrode sits on the highest fold under its direction from the middle of the brain */
+const SETS={full:list.map(e=>e[0]),back:'O1 Oz O2 PO7 PO3 POz PO4 PO8'.split(' '),head:'CP3 C3 F5 PO3 PO4 F6 C4 CP4'.split(' ')};
+const UP=new THREE.Vector3(0,1,0);
+const spots=list.map(([name,x,y,z])=>{
+  const d=new THREE.Vector3(x,y,z).sub(C).normalize(); let r=0;
+  for(let i=0;i<positions.length;i+=3){
+    const px=positions[i]-C.x,py=positions[i+1]-C.y,pz=positions[i+2]-C.z, t=px*d.x+py*d.y+pz*d.z;
+    if(t>r&&px*px+py*py+pz*pz-t*t<.0042)r=t;
+  }
+  return {name,d,p:d.clone().multiplyScalar(r+.008).add(C),q:new THREE.Quaternion().setFromUnitVectors(UP,d),w:1};
+});
+const puck=(r,h,m)=>{const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(r*.86,r,h,28),m,spots.length);im.frustumCulled=false;body.add(im);return im};
+const collar=puck(.043,.022,new THREE.MeshBasicMaterial({color:'#123268',toneMapped:false}));
+const gold=puck(.0305,.036,new THREE.MeshStandardMaterial({color:'#fdb515',emissive:'#fdb515',emissiveIntensity:.42,roughness:.5}));
+const faint=puck(.02,.014,new THREE.MeshBasicMaterial({color:'#3a2448',transparent:true,opacity:.5,toneMapped:false}));
+const Q=new THREE.Quaternion(), N=new THREE.Vector3(), at=new THREE.Vector3(), eye=new THREE.Vector3();
+const M=new THREE.Matrix4(), S=new THREE.Vector3(), P=new THREE.Vector3();
+let set='full';
+function place(){
+  const big=set==='full'?1:1.36;
+  /* direction to the camera, in the brain's own space */
+  eye.set(0,0,1).applyQuaternion(Q.copy(turn.quaternion).invert());
+  spots.forEach((e,i)=>{
+    const w=e.w, k=w*big, facing=e.d.dot(eye);
+    const lean=.75*Math.max(0,Math.min(1,(.75-facing)/.6))*Math.max(0,Math.min(1,(facing+(set==='full'?0:.25))/.15));
+    N.copy(e.d).lerp(eye,lean).normalize(); at.copy(e.p).addScaledVector(e.d,.034*k*lean);
+    Q.setFromUnitVectors(UP,N);
+    collar.setMatrixAt(i,M.compose(at,Q,S.setScalar(k||1e-4)));
+    gold.setMatrixAt(i,M.compose(at,Q,S.setScalar(k||1e-4)));
+    faint.setMatrixAt(i,M.compose(e.p,e.q,S.setScalar((1-w)||1e-4)));
+  });
+  collar.instanceMatrix.needsUpdate=gold.instanceMatrix.needsUpdate=faint.instanceMatrix.needsUpdate=true;
+}
+
+/* views: turn about the vertical (0 = from behind, positive = toward the left side), then tip the top toward us */
+const DEG=Math.PI/180;
+const VIEWS={full:[42,20],back:[14,10],head:[0,80]};
+const DIST=7, camera=new THREE.PerspectiveCamera(20,1,.1,40); camera.position.z=DIST;
+const sample=[]; for(let i=0;i<positions.length;i+=3*23)sample.push(new THREE.Vector3(positions[i],positions[i+1],positions[i+2]).sub(C));
+spots.forEach(e=>sample.push(e.p.clone().sub(C).addScaledVector(e.d,.05)));
+let W=0,H=0;
+/* pixels per unit, and the centre offset, that frame a view */
+function frame(set){
+  const [a,b]=VIEWS[set], R=new THREE.Euler(b*DEG,a*DEG,0,'XYZ');
+  let x0=9,x1=-9,y0=9,y1=-9;
+  for(const v of sample){P.copy(v).applyEuler(R);const k=DIST/(DIST-P.z),x=P.x*k,y=P.y*k;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const wide=W>600, unit=Math.min(W*(wide?.9:.94)/(x1-x0),H*(wide?.9:.95)/(y1-y0));
+  return {unit,x:(x0+x1)/2,y:(y0+y1)/2};
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let goal={a:VIEWS.full[0]*DEG,b:VIEWS.full[1]*DEG}, now={...goal}, fit, fitGoal;
+let drift=!reduce.matches, clock=0, seen=true, raf=0, last=0, dirty=true;
+function pose(){turn.rotation.set(now.b,now.a+(drift?.11*Math.sin(clock*.45):0),0)}
+function draw(){
+  camera.aspect=W/H; camera.fov=2*Math.atan(H/2/(fit.unit*DIST))/DEG;
+  camera.setViewOffset(W,H,fit.x*fit.unit,-fit.y*fit.unit,W,H);
+  renderer.render(scene,camera);
+}
+function tick(t){
+  raf=0;
+  const dt=last?Math.min((t-last)/1000,.05):1/60; last=t;
+  const k=reduce.matches?1:1-Math.exp(-dt*7);
+  let moving=false;
+  const go=(o,key,to,eps)=>{const d=to-o[key]; if(Math.abs(d)>eps){o[key]+=d*k;moving=true}else if(d){o[key]=to;moving=true}};
+  go(now,'a',goal.a,1e-3); go(now,'b',goal.b,1e-3);
+  go(fit,'unit',fitGoal.unit,.2); go(fit,'x',fitGoal.x,1e-3); go(fit,'y',fitGoal.y,1e-3);
+  spots.forEach(e=>{go(e,'w',SETS[set].includes(e.name)?1:0,.004)});
+  if(drift){clock+=dt;moving=true}
+  if(moving||dirty){dirty=false;pose();place();draw()}
+  if(moving)ask(); else last=0;
+}
+const ask=()=>{if(seen&&!document.hidden&&!raf&&W)raf=requestAnimationFrame(tick)};
+const stopDrift=()=>{if(!drift)return; const off=.11*Math.sin(clock*.45); now.a+=off; goal.a+=off; drift=false; dirty=true};
+addEventListener('set',e=>{
+  stopDrift(); set=e.detail; dirty=true;
+  const [a,b]=VIEWS[set]; let to=a*DEG; to+=Math.round((now.a-to)/(2*Math.PI))*2*Math.PI;
+  goal={a:to,b:b*DEG}; fitGoal=frame(set); ask();
+});
+function turnBy(a,b){goal.a+=a;goal.b=Math.max(-25*DEG,Math.min(89*DEG,goal.b+b));dirty=true;ask()}
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{if(e.button)return;stopDrift();drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);goal={...now}});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=(e.clientX-drag.x)*.008, dy=e.pointerType==='touch'?0:(e.clientY-drag.y)*.006; drag={x:e.clientX,y:e.clientY};
+  turnBy(dx,dy); now={...goal};
+});
+for(const n of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(n,()=>drag=null);
+canvas.addEventListener('keydown',e=>{
+  const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(k){e.preventDefault();stopDrift();turnBy(k[0]*15*DEG,k[1]*10*DEG)}
+});
+function size(){
+  W=view.clientWidth; H=view.clientHeight; if(!W||!H)return;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); renderer.setSize(W,H,false);
+  fit=frame(set); fitGoal={...fit}; dirty=true; pose(); place(); draw(); ask();
+}
+/* a button pressed while this was loading */
+const pressed=document.querySelector('.sets [aria-pressed=true]').dataset.set;
+if(pressed!=='full'){set=pressed;spots.forEach(e=>e.w=SETS[set].includes(e.name)?1:0);now={a:VIEWS[set][0]*DEG,b:VIEWS[set][1]*DEG};goal={...now};drift=false}
+view.classList.add('gl');
+size();
+new ResizeObserver(size).observe(view);
+new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen){dirty=true;ask()}else{cancelAnimationFrame(raf);raf=0;last=0}}).observe(view);
+document.addEventListener('visibilitychange',()=>{last=0;ask()});
+canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(raf);seen=false;fail()});
+}
+main().catch(fail);
+</script>
+</Page>

@@ -1,0 +1,28 @@
+---
+// Shared page shell. `root` is the relative path back to the home page, so the site works at any address.
+interface Props { title: string; description: string; theme: string; icon: string; root: string }
+const { title, description, theme, icon, root } = Astro.props;
+const fonts = `@font-face{font-family:Gloock;src:url(${root}fonts/gloock.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Hanken;src:url(${root}fonts/hanken.woff2) format("woff2");font-weight:400 700;font-display:swap}`;
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:type" content="website">
+<meta name="theme-color" content={theme}>
+<link rel="icon" href={icon}>
+<link rel="preload" href={`${root}fonts/gloock.woff2`} as="font" type="font/woff2" crossorigin>
+<link rel="preload" href={`${root}fonts/hanken.woff2`} as="font" type="font/woff2" crossorigin>
+<style is:inline set:html={fonts}></style>
+<slot name="head" />
+</head>
+<body>
+<slot />
+</body>
+</html>

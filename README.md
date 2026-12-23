@@ -1,0 +1,29 @@
+# Portfolio
+
+Nathan Jimenez's personal site. Built with [Astro](https://astro.build) as a static site.
+
+## Run it
+
+Needs Node 22.12 or newer.
+
+```bash
+npm install
+npm run dev          # local preview
+npm run build        # writes the site to dist/
+npm run check-links  # checks every link and file in dist/
+```
+
+## Where things are
+
+- `src/pages/index.astro` is the home page.
+- `src/pages/projects/` has one file per project.
+- `src/layouts/Page.astro` holds the shared page setup and fonts.
+- `public/assets/` has shared models, images and videos. Each project's own files are in `public/projects/`.
+
+All links are relative, so the site works at any address.
+
+## Credits
+
+- UR7e model: see `public/assets/ur7e-LICENSE.txt`.
+- three.js: see `public/assets/three/LICENSE`.
+- Brain surface: the fsaverage average cortex from FreeSurfer.
