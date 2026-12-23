@@ -18,7 +18,7 @@ for (const page of files(root).filter((f) => f.endsWith('.html'))) {
     checked++;
     const [path, hash] = ref.split('#');
     let target = path ? resolve(dirname(page), path) : page;
-    if (path === '' && !hash) { if (!/>Résumé</.test(html)) bad.push(`${page}: empty link`); continue; }
+    if (path === '' && !hash) { bad.push(`${page}: empty link`); continue; }
     if (existsSync(target) && statSync(target).isDirectory()) target = join(target, 'index.html');
     if (!target.startsWith(root) || !existsSync(target)) bad.push(`${page}: ${ref} is missing`);
     else if (hash && !readFileSync(target, 'utf8').includes(`id="${hash}"`)) bad.push(`${page}: ${ref} has no matching id`);
