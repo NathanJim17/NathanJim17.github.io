@@ -28,3 +28,9 @@ All links are relative, so the site works at any address.
 - UR7e model: see `public/assets/ur7e-LICENSE.txt`.
 - three.js: see `public/assets/three/LICENSE`.
 - Brain surface: the fsaverage average cortex from FreeSurfer.
+
+`public/projects/00` to `04` send old CS 180 links to https://nathanjim17.github.io/cs180/.
+
+## Publish
+
+Build, run the link check, then push the contents of `dist/` plus an empty `.nojekyll` file to the `gh-pages` branch.
