@@ -19,7 +19,7 @@ npm run check-links  # checks every link and file in dist/
 - `src/pages/projects/` has one file per project.
 - `src/layouts/Page.astro` holds the shared page setup and fonts.
 - `public/assets/` has shared models, images and videos. Each project's own files are in `public/projects/`.
-- `resume/resume.html` is the source of `public/resume.pdf`. Print it to PDF from Chrome.
+- `resume/robotics-ml.html` is the source of `public/resume.pdf`, and `resume/software.html` of `public/resume-software.pdf`. Print them to PDF from Chrome.
 
 All links are relative, so the site works at any address.
 

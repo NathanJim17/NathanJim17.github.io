@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Nathan Jimenez - Robotics and Machine Learning Resume</title>
+<style>
+@page{size:letter;margin:.42in .55in}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font:10.2pt/1.24 "Times New Roman",Times,serif;color:#000;font-variant-ligatures:none}
+h1{font-size:19pt;text-align:center;line-height:1.1}
+.c,.s{text-align:center}.s{margin-top:2pt}
+a{color:#000;text-decoration:none}
+h2{font-size:10.4pt;border-bottom:.5pt solid #000;margin:8pt 0 2.5pt;letter-spacing:.3pt}
+h3{font-size:inherit;font-weight:400;display:flex;justify-content:space-between;margin-top:4.5pt}
+h3>i:last-child{white-space:nowrap;padding-left:8pt}
+ul{padding-left:.18in}
+</style></head><body>
+<h1>Nathan Jimenez</h1>
+<p class="c">Anaheim, CA • 714-818-5759 • <a href="mailto:nathan1723@berkeley.edu">nathan1723@berkeley.edu</a> • <a href="https://github.com/NathanJim17">github.com/NathanJim17</a> • <a href="https://nathanjim17.github.io">nathanjim17.github.io</a> • <a href="https://www.linkedin.com/in/nathan-jimenez-2568302b5/">LinkedIn</a></p>
+<p class="s">Robotics and ML engineer: vision-guided manipulation on real UR7e and SO-101 arms with ROS 2, MuJoCo, and PyTorch.</p>
+<h2>EDUCATION</h2>
+<h3><span><b>UC Berkeley</b> | B.S. Bioengineering, Minor in Electrical Engineering and Computer Sciences</span><i>Expected May 2027</i></h3>
+<p><b>Coursework:</b> Robotics, Deep Learning, Computer Vision, Circuits and Controls, Probability, Linear Algebra, Data Structures</p>
+<h2>SKILLS</h2>
+<p><b>Robotics:</b> ROS 2, MoveIt, Nav2, tf2, MuJoCo, ManiSkill, LeRobot, SLAM, motion planning, visual servoing, PID control</p>
+<p><b>Machine Learning and Perception:</b> PyTorch, transformers, imitation learning, object detection, pose estimation, OpenCV</p>
+<p><b>Languages and Tools:</b> Python, Swift, C, MATLAB, TypeScript, SQL, Git, Docker, Linux</p>
+<h2>ROBOTICS PROJECTS</h2>
+<h3><span><b>Battery Hot-Swap: UR7e Arm Servicing a Moving TurtleBot3</b> | <i>EECS C106A, team of 4</i></span><i>Fall 2026</i></h3>
+<ul>
+<li>Designed the ROS 2 architecture for a UR7e that swaps a mock battery pack on a TurtleBot3 driving past at 3.5 cm/s; deployed on the real robots, it swaps the packs in under 10 s and succeeded in 10 of 10 runs after tuning.</li>
+<li>Wrote the visual servoing that holds the gripper over the moving slot, using ArUco pose from a wrist camera and PID control with feedforward on the robot’s speed.</li>
+<li>Built a MuJoCo digital twin of the lab cell. In simulation, traced a 12 mm placement error to reading the tag while the robot was still rolling, and cut it to 0.7 mm with the robot parked (2.5 mm while it drives).</li>
+</ul>
+<h3><span><b>Chess-Playing Robot Arm: Vision-Guided Pick-and-Place on an SO-101</b> | <i>CS 180, team of 5</i></span><i>Fall 2026</i></h3>
+<ul>
+<li>Co-built a 6-DoF arm that won the first of its two real-board games against a person by checkmate, using a YOLO board reader (32 of 32 pieces correct), Stockfish, and inverse kinematics collision-checked in MuJoCo.</li>
+<li>Re-measured the gripper with a wrist camera at each grasp and release; the arm placed pieces a median of 6.0 mm off center.</li>
+<li>Designed and coded an imitation-learning grasp pipeline (ACT, LeRobot) as an alternative to the planner used in the games: teleoperation protocol, 240-demo schedule, dataset checks, training, and rollout with contact-based grip limits.</li>
+</ul>
+<h3><span><b>In-Context Imitation Learning for Robot Manipulation</b> | <i>CS 182, team of 4</i></span><i>Fall 2026</i></h3>
+<ul>
+<li>Wrote the first version of a GPT-2-style transformer policy that infers a hidden goal from demonstrations in its context, plus its behavior-cloning teachers and scripted demonstrations (PyTorch, ManiSkill Push-T).</li>
+<li>The team’s final model finished 79.7% of trials on new goals vs. 0% with wrong-goal or no demonstrations. Evaluation on a held-out goal region (11.1%) showed where generalization breaks.</li>
+</ul>
+<h3><span><b>TurtleBot3 Mapping, Navigation, and 3D Reconstruction</b> | <i>EECS C106A</i></span><i>Fall 2026</i></h3>
+<ul>
+<li>Mapped a room with Cartographer SLAM, localized with AMCL, and drove to detected ArUco tags through Nav2 goals.</li>
+<li>Implemented monocular 3D reconstruction (SIFT, RANSAC, bundle adjustment) with metric scale from SLAM odometry.</li>
+</ul>
+<h2>EXPERIENCE</h2>
+<h3><span><b>Neurotech at Berkeley</b> | <i>ML Research Engineer</i></span><i>Jan 2026 – Present</i></h3>
+<ul>
+<li>Reproduced a published EEG-to-image decoder (20.2% top-1; paper: 22.6%) and showed that a closed-form rotation for its per-subject layer beats fine-tuning at every amount of calibration data tested (+1.0 points, <i>p</i> = .008).</li>
+<li>Co-authored a 10-decoder interpretability study: distilled a 63-channel teacher into 8-channel headset models and measured which features they rely on with LEACE concept erasure and size-matched controls.</li>
+<li>Co-developed a CNN and 16-layer transformer to decode heard words from MEG brain recordings of 27 people, from the encoder and self-supervised pretraining through a five-model comparison with Bayesian hyperparameter search.</li>
+</ul>
+<h3><span><b>The Packaging Connection Inc.</b> (ENGIN 170 client project) | <i>Software Engineer</i></span><i>May 2026 – Aug 2026</i></h3>
+<ul>
+<li>Co-built an iPadOS LiDAR scanning app (Swift, ARKit) for crate sizing, and a Python and Open3D backend that turns synchronized RGB, depth, and camera poses into metric 3D meshes (RANSAC, ICP registration, Poisson reconstruction).</li>
+<li>Designed dimension cross-checks that block a quote when a scan is unreliable; they caught length and width silently swapped in 11 of 14 scanned objects.</li>
+</ul>
+<h3><span><b>UC Berkeley CognAc Lab</b> | <i>Research Assistant</i></span><i>May 2025 – Sep 2025</i></h3>
+<ul>
+<li>Wrote the real-time calibration, filtering, and onset and peak detection that turn 60 Hz grip-force sensor data into live control for a motor control experiment with 20+ participants.</li>
+</ul>
+</body></html>

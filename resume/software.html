@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Nathan Jimenez - Software Engineering Resume</title>
+<style>
+@page{size:letter;margin:.42in .55in}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font:10.2pt/1.21 "Times New Roman",Times,serif;color:#000;font-variant-ligatures:none}
+h1{font-size:19pt;text-align:center;line-height:1.1}
+.c,.s{text-align:center}.s{margin-top:2pt}
+a{color:#000;text-decoration:none}
+h2{font-size:10.4pt;border-bottom:.5pt solid #000;margin:7pt 0 2.5pt;letter-spacing:.3pt}
+h3{font-size:inherit;font-weight:400;display:flex;justify-content:space-between;margin-top:4pt}
+h3>i:last-child{white-space:nowrap;padding-left:8pt}
+ul{padding-left:.18in}
+</style></head><body>
+<h1>Nathan Jimenez</h1>
+<p class="c">Anaheim, CA • 714-818-5759 • <a href="mailto:nathan1723@berkeley.edu">nathan1723@berkeley.edu</a> • <a href="https://github.com/NathanJim17">github.com/NathanJim17</a> • <a href="https://nathanjim17.github.io">nathanjim17.github.io</a> • <a href="https://www.linkedin.com/in/nathan-jimenez-2568302b5/">LinkedIn</a></p>
+<p class="s">Software engineer building full-stack LLM products and agents with Python, Postgres, React, and Swift.</p>
+<h2>EDUCATION</h2>
+<h3><span><b>UC Berkeley</b> | B.S. Bioengineering, Minor in Electrical Engineering and Computer Sciences</span><i>Expected May 2027</i></h3>
+<p><b>Coursework:</b> Data Structures, Computer Architecture, Deep Learning, Computer Vision, Robotics, Probability, Linear Algebra</p>
+<h2>SKILLS</h2>
+<p><b>Languages and Tools:</b> Python, TypeScript, JavaScript, Swift, SQL, Java, C, HTML/CSS; Git, Linux</p>
+<p><b>Backend:</b> FastAPI, REST APIs, PostgreSQL, Supabase, SQLAlchemy, Firebase, Node.js, Docker, GitHub Actions (CI/CD)</p>
+<p><b>Frontend:</b> React, Next.js, SwiftUI, Tailwind</p>
+<p><b>AI:</b> LLM APIs, tool calling, agents, RAG, embeddings, LLM evaluation, Model Context Protocol (MCP), PyTorch</p>
+<h2>EXPERIENCE</h2>
+<h3><span><b>Keystone Studios</b> | <i>AI Engineer</i></span><i>May 2026 – Sep 2026</i></h3>
+<ul>
+<li>Built a Python and Supabase (Postgres) agent platform that automates client operations for a video production studio across Fireflies, Attio, Notion, Google Drive, and Discord.</li>
+<li>Developed a meeting agent that summarizes calls, extracts action items, and matches each call to a client by email domain, with an LLM fallback; a person confirms every LLM guess in Discord before it is filed.</li>
+<li>Automated project setup: a job that runs every two hours syncs the CRM, finds newly won deals, and creates each one’s Notion board and Drive folders. Writes are idempotent, so reruns never duplicate a project.</li>
+<li>Added lead sourcing that scores startups with an LLM, skips companies already in the CRM, and finds contact emails.</li>
+</ul>
+<h3><span><b>Formula Electric at Berkeley</b> | <i>Software Engineer</i></span><i>Aug 2024 – Present</i></h3>
+<ul>
+<li>Built, with a team, a full-stack AI knowledge portal that gives 100+ members of a racing team one place to search Slack, Notion, and GitHub.</li>
+<li>Worked across the whole system: data ingestion, a retrieval (RAG) API in Python with FastAPI, LangChain, and a Weaviate vector database that answers with citations, and a Next.js member portal with Clerk sign-in and streaming chat.</li>
+</ul>
+<h3><span><b>The Packaging Connection Inc.</b> (ENGIN 170 client project) | <i>Software Engineer</i></span><i>May 2026 – Aug 2026</i></h3>
+<ul>
+<li>Co-built an iPadOS app (Swift, SwiftUI, ARKit) that measures objects with LiDAR to automate crate sizing and quotes, backed by a Python service that rebuilds each scan as a metric 3D model.</li>
+<li>Designed dimension cross-checks that block a quote when a scan is unreliable; they caught length and width silently swapped in 11 of 14 scanned objects.</li>
+</ul>
+<h3><span><b>Neurotech at Berkeley</b> | <i>ML Research Engineer</i></span><i>Jan 2026 – Present</i></h3>
+<ul>
+<li>Reproduced a published EEG-to-image model in PyTorch (20.2% top-1; paper: 22.6%) and showed that a closed-form setup step beats fine-tuning at every amount of calibration data tested (+1.0 points, <i>p</i> = .008).</li>
+</ul>
+<h3><span><b>UC Berkeley CognAc Lab</b> | <i>Research Assistant</i></span><i>May 2025 – Sep 2025</i></h3>
+<ul>
+<li>Built a React and Firebase research platform with JSON-configured experiments, letting 5+ researchers change studies without engineering support and cutting setup time by an estimated 40%.</li>
+<li>Integrated a USB grip-force sensor into the browser experiment, processing its signal in real time for 20+ participants.</li>
+</ul>
+<h2>PROJECTS</h2>
+<h3><span><b>AI Voice Receptionist</b> | <i>Python, FastAPI, PostgreSQL, OpenAI API, Google Calendar; pre-launch</i></span><i>Sep 2026 – Present</i></h3>
+<ul>
+<li>Building a multi-tenant phone agent that answers questions and books, moves, and cancels barbershop appointments, with an owner dashboard for approvals and call history.</li>
+<li>Load-tested 25 shops with 125 concurrent simulated calls on Postgres: no errors and no data crossing between shops.</li>
+<li>Tripled throughput at 50 concurrent calls by moving calendar requests that blocked the event loop onto worker threads.</li>
+<li>Directed AI coding agents through issues, branches, tests, and code review: 240+ merged pull requests, 3,400+ automated tests, and LLM evaluations that replay scripted callers against the real booking tools.</li>
+</ul>
+<h3><span><b>Battery Hot-Swap Robot</b> | <i>Python, ROS 2, MuJoCo; EECS C106A, team of 4</i></span><i>Fall 2026</i></h3>
+<ul>
+<li>Designed the software architecture for a robot arm that swaps a mock battery on a moving robot in under 10 s (10 of 10 hardware runs after tuning), and built the simulator used to test it first.</li>
+</ul>
+<h3><span><b>LunaWorks</b> | <i>Next.js, React, TypeScript</i> | <a href="https://lunaworks.space">lunaworks.space</a></span><i>Jun 2026 – Oct 2026</i></h3>
+<ul>
+<li>Built and deployed the website for a lunar delivery startup, with scroll-driven animation and responsive layouts.</li>
+</ul>
+<h3><span><b>CRISPR Validation Planner</b> | <i>Python, MCP; course project</i></span><i>Spring 2026</i></h3>
+<ul>
+<li>Wrote an MCP tool that lets an LLM turn a planned gene edit into a lab validation checklist, covering 7 edit types.</li>
+</ul>
+</body></html>
