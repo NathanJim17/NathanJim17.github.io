@@ -4,7 +4,7 @@ Nathan Jimenez's personal site. Built with [Astro](https://astro.build) as a sta
 
 ## Run it
 
-Needs Node 22.12 or newer.
+Needs Node 22.23.4 or newer.
 
 ```bash
 npm install
