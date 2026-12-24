@@ -179,6 +179,13 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .src td b{display:flex;align-items:center;gap:.55rem;font-weight:600;font-variant-numeric:tabular-nums}
 .src td b::before{content:"";flex:none;height:18px;width:calc((100% - 3rem)*var(--v)/10.6);background:var(--accent);border-radius:0 4px 4px 0}
 .src>.cap{grid-column:2;margin-top:0}
+.dem{grid-column:1/-1;margin-top:clamp(1rem,2.5vw,2rem)}
+.dem video{display:block;width:100%;height:auto}
+.dem-names{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:end;margin-bottom:.7rem;font-size:.9375rem;line-height:1.35;color:var(--muted)}
+.dem-names b{display:block;font-weight:600;color:var(--ink)}
+.dem figcaption{display:flex;align-items:center;justify-content:space-between;gap:1rem 2rem;margin-top:.8rem;font-size:.9375rem;color:var(--muted)}
+.dem figcaption span{max-width:46em}
+.dem .btn{flex:none;color:var(--ink)}
 
 /* ---------- what makes it hard ---------- */
 .hard h2{font-size:clamp(2.8rem,6vw,5.25rem);line-height:.98;color:var(--ink);letter-spacing:-.015em}
@@ -393,6 +400,11 @@ footer>div{max-width:1200px;margin:0 auto}
         </tbody>
       </table>
       <p class="cap">Compared with no clips, after 15 seconds, averaged over 3 training seeds. In this harder test the block rarely reached the goal. The camera policy was also the weakest demonstrator, so the gap isn’t only about vision.</p>
+      <figure class="dem">
+        <div class="dem-names"><p><b>Hand-written script</b> on the goal at 7.3 s</p><p><b>Policy that reads the simulator state</b> on the goal at 2.5 s</p></div>
+        <video id="v-dem" src="media/demonstrators.mp4" poster="media/demonstrators_poster.jpg" width="884" height="348" muted playsinline loop preload="none" controls aria-label="Two simulated robot arms push a red T onto a green goal from the same start. The policy finishes first."></video>
+        <figcaption><span>Two of the demonstrators in our simulator, same start and goal, in real time. Both can see the goal. One example run, not the average. Jimmy Liu trained the policy.</span><button class="btn jsonly" id="b-dem" type="button"></button></figcaption>
+      </figure>
     </div>
   </div>
 </section>
@@ -646,6 +658,16 @@ function watch(el,fn){new IntersectionObserver(e=>{const r=e[e.length-1];fn(r.in
   paint();
 })();
 
+})();
+/* demonstrator clip: plays on screen only, never by itself with reduced motion */
+(()=>{const v=document.getElementById('v-dem'),b=document.getElementById('b-dem');if(!v||!b)return;
+  v.controls=false;let hold=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P='<svg viewBox="0 0 11 12" aria-hidden="true"><path d="M1 0l10 6-10 6z"/></svg>Play',Q='<svg viewBox="0 0 11 12" aria-hidden="true"><path d="M1 0h3v12H1zM7 0h3v12H7z"/></svg>Pause';
+  const draw=()=>{b.innerHTML=v.paused?P:Q;b.setAttribute('aria-label',(v.paused?'Play':'Pause')+' demonstrator video')};
+  const go=()=>v.play().catch(()=>{});
+  v.onplay=v.onpause=draw;draw();
+  b.onclick=()=>{hold=!v.paused;hold?v.pause():go()};
+  new IntersectionObserver(e=>{e[e.length-1].isIntersecting?hold||go():v.pause()},{threshold:.4}).observe(v);
 })();
 </script>
 </Page>
