@@ -24,6 +24,12 @@ ul{padding-left:.2in}
 <p><b>Tools and Frameworks:</b> PyTorch, ROS 2, MoveIt, Nav2, MuJoCo, LeRobot, OpenCV, Open3D, ARKit, Git, Docker, Linux</p>
 
 <h2>EXPERIENCE</h2>
+<h3><span><b>CrateScanner, ENGIN 170 client project, UC Berkeley</b> | <i>Software Engineer</i></span><i>May - Aug 2026</i></h3>
+<ul>
+<li>Built with a team CrateScanner, an iPadOS app (Swift, SwiftUI, ARKit) for a real client that scans objects with LiDAR to automate crate sizing, recording synchronized RGB, depth, and camera pose with AR guidance for full coverage.</li>
+<li>Built a Python and Open3D reconstruction backend that converts scans into metric 3D meshes via depth back-projection, RANSAC plane removal, ICP registration with distance-scaled rejection gates, and Poisson surface reconstruction, alongside Gaussian splatting and photogrammetry aligned to metric scale with Umeyama.</li>
+<li>Designed dimension cross-checks that flag unreliable crate measurements and block automated quotes, catching silently transposed length and width in 11 of 14 scanned assets.</li>
+</ul>
 <h3><span><b>Neurotech at Berkeley, Berkeley, CA</b> | <i>ML Research Engineer</i></span><i>Jan 2026 - Present</i></h3>
 <ul>
 <li>Reproduced Alljoined's ENIGMA EEG-to-image decoder (20.2% vs. 22.6% published top-1) and showed initializing its per-subject layer with a closed-form rotation beats fine-tuning at every calibration budget (+1.0 pts, <i>p</i> = .008).</li>
@@ -55,11 +61,6 @@ ul{padding-left:.2in}
 <li>Trained, in a 4-person team, a GPT-2 style transformer that infers a hidden goal from in-context demonstrations on ManiSkill Push-T, finishing 79.7% of trials on new goals vs. 0% with wrong-goal or no demonstrations (11.1% on a held-out goal region).</li>
 <li>Compared three demonstration sources with matched data: state-based RL demonstrations moved the block 9.3 cm closer to the goal, vs. 4.9 cm for camera-based RL and 4.2 cm for scripted ones.</li>
 <li>Built the first version of the transformer, the behavior-cloning teachers, and scripted demonstrations.</li>
-</ul>
-<h3><span><b>CrateScanner: Crate Sizing from an iPad Scan</b> | <i>ENGIN 170, UC Berkeley, class project for a real client</i></span><i>Summer 2026</i></h3>
-<ul>
-<li>Built with a team an iPadOS app (Swift, SwiftUI, ARKit) that scans objects with LiDAR to size shipping crates, recording synchronized RGB, depth, and camera pose, and a Python and Open3D backend that turns scans into metric 3D meshes (RANSAC, ICP, Poisson).</li>
-<li>Designed dimension cross-checks that flag unreliable crate measurements and block automated quotes, catching silently transposed length and width in 11 of 14 scanned assets.</li>
 </ul>
 <h3><span><b>Mapping, Navigation, and 3D Reconstruction on a TurtleBot3</b> | <i>EECS C106A, UC Berkeley</i></span><i>Fall 2026</i></h3>
 <ul>
