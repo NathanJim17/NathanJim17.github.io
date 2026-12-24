@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In-context imitation learning, Nathan Jimenez</title>
+<meta name="description" content="Show a transformer a few demonstrations of a push, and it works out the hidden goal and does the push itself. Its weights never change.">
+<meta property="og:title" content="In-context imitation learning, Nathan Jimenez">
+<meta property="og:description" content="Show a transformer a few demonstrations of a push, and it works out the hidden goal and does the push itself. Its weights never change.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#04183a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%2304183a' d='M0 0h20v20H0z'/%3E%3Cpath fill='%23f3efe6' d='M3 4h14v4h-5v9H8V8H3z'/%3E%3Ccircle cx='15' cy='14' r='3' fill='%233d8bff'/%3E%3C/svg%3E">
+<link rel="preload" href="../../fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Gloock;src:url(../../fonts/gloock.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Hanken;src:url(../../fonts/hanken.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
+
+<style>
+:root{--stage:#04183a;--porcelain:#f3efe6;--soft:#c3cee0;--page:#f4f5f7;--ink:#0d1a30;--muted:#4b586e;--accent:#0b3270;--rule:#cdd4df;--gold:#fdb515;--tip:#3d8bff;--pad:clamp(1.25rem,5vw,5rem)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--page);color:var(--ink);font:400 1.0625rem/1.6 Hanken,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:Gloock,Georgia,serif;font-weight:400;text-wrap:balance}
+p,li{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+::selection{background:var(--gold);color:var(--stage)}
+svg{display:block;max-width:100%}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html:not(.js) .jsonly{display:none!important}
+.js .nojs{display:none}
+.skip{position:absolute;left:-999px;top:0;z-index:20;background:var(--porcelain);color:var(--ink);padding:.6rem 1rem}
+.skip:focus{left:8px;top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;min-width:44px;padding:0 1.2rem;border-radius:99px;border:1.5px solid currentColor;background:transparent;font-weight:600;font-size:.9375rem;line-height:1;transition:transform .12s ease-out,background-color .15s,color .15s,opacity .15s}
+.btn:active{transform:scale(.97)}
+.btn[aria-disabled=true]{opacity:.38;cursor:default;transform:none}
+h2{font-size:clamp(2.4rem,4.3vw,4rem);line-height:1.04;color:var(--accent)}
+.wrap{max-width:1360px;margin:0 auto;padding:clamp(2.5rem,3.5vw,3.75rem) var(--pad)}
+
+/* the flat world */
+.world .grid{fill:currentColor;opacity:.22}
+.tee{stroke-linejoin:round}
+.goal{stroke-dasharray:1 .7;stroke-linejoin:round}
+.tip{fill:var(--tip);stroke:var(--tip);stroke-width:.4}
+.trail{fill:none;stroke:var(--tip);stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- opening ---------- */
+.open{overflow:hidden;display:grid;grid-template-columns:minmax(22rem,42%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"nav nav" "words world";height:clamp(640px,100vh,1040px);height:clamp(640px,100svh,1040px);background:var(--stage);color:var(--porcelain)}
+.open nav{grid-area:nav;display:flex;align-items:baseline;gap:clamp(.8rem,1.4vw,1.5rem);padding:1.1rem clamp(1.25rem,3.4vw,4rem) 0;position:relative;z-index:2}
+.open nav a{padding:.6rem 0;text-decoration:none;font-weight:500}
+.open nav a.me{white-space:nowrap;margin-right:auto;font:400 1.2rem/1.4 Gloock,serif}
+.open nav a:hover{text-decoration:underline}
+.words{grid-area:words;display:flex;flex-direction:column;justify-content:center;padding:1rem 0 2.5rem clamp(1.25rem,3.4vw,4rem);position:relative;z-index:1}
+h1{font-size:clamp(3rem,min(5.4vw,10vh),6.25rem);line-height:1;letter-spacing:-.012em;text-wrap:wrap}
+.line{font-size:clamp(1.15rem,1.55vw,1.45rem);line-height:1.42;margin-top:1.4rem;max-width:21em}
+.facts{list-style:none;color:var(--soft);margin-top:1.3rem;font-size:1rem;line-height:1.7}
+.facts li:last-child{max-width:28em;margin-top:.5rem;line-height:1.6}
+.links{margin-top:1.6rem}
+.links a{display:inline-flex;align-items:center;min-height:44px;background:var(--porcelain);color:var(--stage);text-decoration:none;padding:0 1.6rem;border-radius:99px;font-weight:600}
+.links a:hover{background:#fff}
+.replay{grid-area:world;display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 clamp(1.25rem,3.4vw,4rem) 1.1rem 1rem}
+.stagebox{position:relative;flex:1;min-height:0}
+#hero{position:absolute;inset:0;width:100%;height:100%;overflow:visible;color:var(--soft)}
+#hero .tee{fill:var(--porcelain);transition:fill .5s}
+#hero .done .tee{fill:var(--gold)}
+#hero .goal{fill:rgb(195 206 224/.13);stroke:var(--soft);stroke-width:.22}
+#hero .tip.up{fill:var(--stage);stroke-width:.45}
+#hero .trail{stroke-width:.24;opacity:.85}
+.fade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--stage),transparent 7%)}
+.hud{position:relative;z-index:1}
+.transport{display:flex;align-items:center;gap:1rem}
+.transport .btn{flex:none;width:6.6rem;padding:0}
+.btn svg{width:11px;height:12px;fill:currentColor}
+.scrub{flex:1;min-width:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--bar,rgb(243 239 230/.3))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--porcelain);border:3px solid var(--stage);box-shadow:0 0 0 1.5px var(--porcelain)}
+input[type=range]::-moz-range-track{height:4px;background:rgb(243 239 230/.3)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--porcelain)}
+.stepno{flex:none;font-variant-numeric:tabular-nums;font-size:.875rem;color:var(--soft);min-width:6.8em;white-space:nowrap;text-align:right}
+.under{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem 1.5rem;font-size:.875rem;color:var(--soft);margin-top:.15rem}
+.key{display:flex;flex-wrap:wrap;gap:.2rem 1.1rem;list-style:none}
+.key li{display:flex;align-items:center;gap:.4rem}
+.key svg{width:16px;height:12px;flex:none}
+
+/* ---------- where is the goal ---------- */
+.game{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(2rem,5vw,5.5rem);align-items:center;max-width:1280px}
+.table{--bh:clamp(480px,calc(100vh - 9.5rem),680px);width:calc(var(--bh)*.79);max-width:100%}
+.status{font:400 clamp(1.35rem,2vw,1.7rem)/1.25 Gloock,serif;color:var(--accent);min-height:2.5em;display:flex;align-items:flex-end;padding-bottom:.7rem}
+#board{width:100%;height:auto;aspect-ratio:59.3/75.1;background:#fff;color:var(--accent);box-shadow:0 0 0 1px var(--rule),0 24px 50px -34px rgb(4 24 58/.45);user-select:none;-webkit-user-select:none;cursor:crosshair}
+#board .tee{fill:var(--accent)}
+#board .tip.up{fill:#fff;stroke-width:.45}
+#board .trail{stroke-width:.3;opacity:.8}
+#board .goal{fill:var(--gold);stroke:var(--accent);stroke-width:.35;stroke-dasharray:none}
+#board .from{fill:rgb(11 50 112/.05);stroke:var(--accent);stroke-width:.2;stroke-dasharray:.9 .7}
+#board .path{fill:none;stroke:var(--accent);stroke-width:.35;stroke-linecap:round;stroke-dasharray:.1 1}
+#board .guess{cursor:grab;touch-action:none}
+#board .guess .shape{fill:rgb(61 139 255/.14);stroke:var(--accent);stroke-width:.45;stroke-dasharray:1.3 .9;stroke-linejoin:round}
+#board .guess .cross,.miss line{stroke:var(--ink);stroke-width:.4;fill:none}
+#board .guess:active{cursor:grabbing}
+.miss text{font:700 3px Hanken,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:1px;stroke-linejoin:round;text-anchor:middle}
+.miss circle{fill:var(--ink)}
+.layer{transition:opacity .35s}
+.off{opacity:0;pointer-events:none}
+.cap{font-size:.875rem;color:var(--muted);margin-top:.7rem}
+.brief{max-width:30rem}
+.brief p.lead{font-size:1.25rem;line-height:1.55;margin-top:1.7rem;max-width:23em}
+.demos{margin-top:2rem}
+.demos>span{display:block;font-weight:600;margin-bottom:.5rem}
+.demos div{display:flex;gap:.6rem}
+.demos .btn{color:var(--accent);width:4.6rem;padding:0;font-size:1.0625rem}
+.demos .btn.seen{background:rgb(11 50 112/.1)}
+.demos .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.1rem}
+.acts .btn{color:var(--accent)}
+.acts .solid{background:var(--accent);border-color:var(--accent);color:#fff}
+.help{font-size:.875rem;color:var(--muted);margin-top:.8rem}
+.then{font:400 clamp(1.3rem,1.9vw,1.65rem)/1.38 Gloock,serif;border-top:2px solid var(--ink);padding-top:1.3rem;margin-top:2rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- what the transformer sees ---------- */
+.sees{background:var(--stage);color:var(--porcelain)}
+.sees h2{color:var(--porcelain)}
+.sees .head{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:end;gap:1rem 3rem}
+.sees .head p{font-size:1.1875rem;max-width:25em}
+.sizes{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:1.4rem}
+.sizes>span{font-weight:600;margin-right:.5rem}
+.sizes .btn{width:44px;padding:0;border-color:rgb(243 239 230/.45)}
+.sizes .btn[aria-checked=true]{background:var(--porcelain);border-color:var(--porcelain);color:var(--stage)}
+.prompt{--cols:repeat(8,minmax(0,1fr)) minmax(0,.9fr);margin-top:1.2rem}
+.seq{display:grid;grid-template-columns:var(--cols);column-gap:clamp(4px,.9vw,12px);list-style:none;align-items:end}
+.seq li{min-width:0;text-align:center}
+.pairs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;aspect-ratio:1}
+.pairs i{background:linear-gradient(90deg,var(--porcelain) 50%,var(--tip) 50%);border-radius:1px;transition:opacity .25s}
+.demo .name{display:block;height:1.7rem;font-size:.875rem;white-space:nowrap;margin-top:.45rem}
+.demo:not(.on) .pairs{outline:1px dashed rgb(195 206 224/.4);outline-offset:-1px}
+.demo:not(.on) i{opacity:0}
+.demo.first .name{text-align:left}
+.now .box{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--gold);border-radius:4px}
+.now .box i{width:34%;aspect-ratio:1/2;background:var(--porcelain);border-radius:1px}
+.now .name{display:block;height:1.7rem;font-size:.875rem;margin-top:.45rem;white-space:nowrap;text-align:right}
+.arcs{width:100%;height:58px;overflow:visible}
+.arcs path{fill:none;stroke:var(--soft);stroke-width:1.2;vector-effect:non-scaling-stroke;transition:opacity .25s;opacity:.75}
+.arcs path.gone{opacity:0}
+.model{position:relative;border:1.5px solid var(--porcelain);border-radius:6px;padding:.8rem 1.4rem;display:flex;flex-wrap:wrap;gap:1rem 2.5rem;align-items:center;justify-content:space-between}
+.model b{display:block;font:400 clamp(1.3rem,2.2vw,1.85rem)/1.2 Gloock,serif}
+.model span{color:var(--soft)}
+.layers{display:flex;gap:5px;height:44px;align-items:stretch}
+.layers i{width:7px;border:1px solid var(--soft);border-radius:2px}
+.out{display:grid;grid-template-columns:var(--cols);column-gap:clamp(4px,.9vw,12px)}
+.out div{grid-column:7/10;justify-self:end;text-align:center}
+.out svg{margin:0 auto;width:16px;height:30px}
+.joints{display:flex;gap:4px;justify-content:flex-end}
+.joints i{width:clamp(16px,2vw,24px);aspect-ratio:1/2;background:var(--tip);border-radius:2px}
+.out p{font-weight:600;margin-top:.4rem}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;list-style:none;font-size:.9375rem;color:var(--soft);margin-top:-2.4rem;max-width:62%}
+.legend li{display:flex;align-items:center;gap:.5rem}
+.legend i{width:9px;height:18px;border-radius:1px;background:var(--porcelain)}
+.legend .a i{background:var(--tip)}
+
+/* ---------- the check ---------- */
+.check{background:#fff}
+.check .head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:clamp(2rem,5vw,5rem);align-items:end}
+.check .head p{font-size:1.1875rem;max-width:26em}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(1.5rem,3.5vw,3.5rem);list-style:none;margin-top:1.6rem}
+.three li{display:grid;grid-template-rows:auto auto auto 1fr;border-top:2px solid var(--ink);padding-top:.7rem}
+.three h3{font-size:clamp(1.4rem,2.2vw,2rem);line-height:1.2}
+.three p{color:var(--muted);min-height:1.6em;font-size:1rem}
+@media (min-width:680px) and (max-width:1023px){.three h3+p{min-height:3.2em}}
+.three svg{width:100%;height:auto;max-height:190px;color:var(--accent);margin-top:.4rem}
+.three .tee{fill:var(--accent)}
+.three .goal{fill:none;stroke:var(--accent);stroke-width:.45;stroke-dasharray:1.3 .9}
+.three .end{fill:var(--gold);opacity:.75}
+.three .path{fill:none;stroke:var(--muted);stroke-width:.4;stroke-linecap:round;stroke-dasharray:.1 1.2}
+.three .start{fill:none;stroke:var(--muted);stroke-width:.25}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem 2rem;margin-top:.8rem}
+.check .key{color:var(--muted);font-size:.875rem}
+.three .big-n{font:400 clamp(2.6rem,5vw,4.25rem)/1 Gloock,serif;color:var(--accent);margin-top:.6rem}
+.cap{color:var(--muted);font-size:.9375rem;max-width:46em;margin-top:1rem}
+.turn{font:400 clamp(1.4rem,2.2vw,2rem)/1.3 Gloock,serif;max-width:27em;margin-top:1.4rem}
+.src{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:1.2rem clamp(2rem,5vw,5rem);margin-top:clamp(2.5rem,5vw,4rem);border-top:2px solid var(--ink);padding-top:1.4rem}
+.src h3{font-size:clamp(1.6rem,2.6vw,2.3rem);line-height:1.15}
+.src h3+p{margin-top:.8rem;font-size:1.0625rem}
+.src table{width:100%;border-collapse:collapse;table-layout:fixed}
+.src caption{text-align:left;font-weight:600;padding-bottom:.7rem}
+.src th{text-align:left;font-weight:500;padding:.55rem 1rem .55rem 0;vertical-align:middle;line-height:1.3}
+.src thead th{color:var(--muted);font-size:.9375rem;padding-top:0}
+.src tbody tr{border-top:1px solid var(--rule)}
+.src td{padding:.55rem 1rem .55rem 0}
+.src td b{display:flex;align-items:center;gap:.55rem;font-weight:600;font-variant-numeric:tabular-nums}
+.src td b::before{content:"";flex:none;height:18px;width:calc((100% - 3rem)*var(--v)/10.6);background:var(--accent);border-radius:0 4px 4px 0}
+.src>.cap{grid-column:2;margin-top:0}
+
+/* ---------- what makes it hard ---------- */
+.hard h2{font-size:clamp(2.8rem,6vw,5.25rem);line-height:.98;color:var(--ink);letter-spacing:-.015em}
+.hard ul{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(2rem,5vw,5.5rem);margin-top:1.5rem}
+.hard li{font:400 clamp(1.3rem,1.8vw,1.6rem)/1.34 Gloock,serif;border-top:2px solid var(--ink);padding:.9rem 0 1.2rem}
+
+footer{background:var(--stage);color:var(--porcelain);padding:2rem var(--pad) 1rem}
+footer>div{max-width:1200px;margin:0 auto}
+.team{font-size:1.1875rem}
+.team span{white-space:nowrap}
+.next{margin-top:1.2rem;border-top:1px solid rgb(195 206 224/.35);padding-top:1.2rem}
+.next p{color:var(--soft)}
+.next .big{display:inline-flex;align-items:center;gap:.4em;font:400 clamp(2rem,4vw,3.25rem)/1.1 Gloock,serif;text-decoration:none;margin-top:.35rem}
+.next .big:hover{text-decoration:underline}
+.next svg{width:.7em;height:.7em;flex:none;fill:none;stroke:var(--gold);stroke-width:2}
+.next .end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 2rem;margin-top:.8rem;color:var(--porcelain)}
+.end a{display:inline-block;padding:.6rem 0}
+
+@media (max-width:899px){
+  .open{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"nav" "world" "words";height:auto}
+  .open nav{padding:.6rem var(--pad) 0}
+  .replay{padding:0 var(--pad)}
+  .stagebox{flex:none;height:min(100vw*.82,46svh)}
+  .fade{display:none}
+  .words{padding:1.6rem var(--pad) 2.5rem}
+  h1{font-size:clamp(2.6rem,11vw,5rem)}
+  .line{margin-top:.9rem}
+  .game{grid-template-columns:minmax(0,1fr);row-gap:1.5rem;justify-items:center}
+  .game .top{order:-1;width:100%;max-width:34rem}
+  .table{--bh:min(700px,82svh)}
+  .brief{display:contents}
+  .brief .rest{width:100%;max-width:34rem}
+  .demos{margin-top:0}
+  .sees .head{grid-template-columns:minmax(0,1fr)}
+  .check .head{grid-template-columns:minmax(0,1fr);row-gap:1.2rem}
+  .src{grid-template-columns:minmax(0,1fr)}
+  .src>.cap{grid-column:1}
+  .prompt{--cols:repeat(4,minmax(0,1fr))}
+  .seq{row-gap:.3rem}
+  .demo:not(.on){display:none}
+  .demo .name{font-size:.75rem;white-space:normal;line-height:1.2;height:2.1rem}
+  .now{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:.8rem}
+  .now .box{width:64px}
+  .now .name{margin:0;height:auto;order:-1}
+  .arcs{display:none}
+  .model{margin-top:.8rem}
+  .out div{grid-column:1/-1}
+  .legend{margin-top:1.2rem;max-width:none}
+}
+@media (max-width:679px){
+  .three{grid-template-columns:minmax(0,1fr);row-gap:2rem}
+  .three li{max-width:30rem;width:100%;margin:0 auto}
+  .three p[aria-hidden]{display:none}
+  .src th{padding-right:.6rem;font-size:.9375rem}
+}
+@media (max-width:599px){
+  .hard ul{grid-template-columns:minmax(0,1fr)}
+  .under{flex-direction:column}
+  .transport{gap:.7rem}
+  .transport .btn{width:3rem;font-size:0;gap:0}
+  .stepno{display:none}
+  .demo.first .name,.demo.last .name{text-align:center}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important}
+}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+
+</head>
+<body>
+
+
+<a class="skip" href="#goal">Skip to where is the goal</a>
+<main>
+<div class="open">
+  <nav aria-label="Main"><a class="me" href="../../">Nathan Jimenez</a><a href="../../#work">Work</a><a href="../../#about">About</a><a href="#contact">Contact</a></nav>
+  <header class="words">
+    <h1>In-context imitation learning</h1>
+    <p class="line">Show a transformer a few demonstrations of a push, and it works out the hidden goal and does the push itself. Its weights never change.</p>
+    <ul class="facts">
+      <li>CS 182, Fall 2026</li>
+      <li>Team of 4</li>
+      <li>PyTorch, ManiSkill</li>
+      <li>My part: the first version of the transformer, the behavior-cloning teachers and scripted demonstrations</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Izatr2004/icl-for-control-policies/tree/izat/maniskill-push-t">Code</a></p>
+  </header>
+  <div class="replay" id="replay">
+    <div class="stagebox">
+      <svg class="world" id="hero" viewBox="14 5.5 40 40.5" role="img" aria-label="Top view of the replay. A small round pusher moves a T-shaped block until it lies on the dashed goal outline."><defs><pattern id="dots1" width="5" height="5" patternUnits="userSpaceOnUse"><circle class="grid" cx="2.5" cy="2.5" r=".16"></circle></pattern></defs><rect x="-200" y="-200" width="460" height="480" fill="url(#dots1)"></rect>
+<g id="hero-state"><path class="goal" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(35.32 29.54) rotate(-120.08)"></path><g><path id="hero-tee" class="tee" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(31.46 19.88) rotate(-134.13)"></path></g><polyline class="trail" id="hero-trail" points="25.53,42.72 26.9,42.72 27.16,42.8 26.47,41.08 26.39,38.33 27.25,35.58 27.68,32.14 28.02,29.65 28.36,26.9 29.05,24.15 28.96,21.74 28.88,19.51 29.39,17.45 29.05,15.3 30.6,13.49 31.11,12.89 31.03,13.41 31.46,13.84 31.28,13.84 32.06,14.53 34.12,15.9 34.81,18.31 34.46,20.97 34.12,23.03 34.12,25.44 33.43,27.85 33.09,27.93 32.75,26.73 32.83,26.3 33.09,26.73 33.43,27.16 32.4,26.73 30.77,24.5 29.74,22.86 28.96,21.66 29.05,20.63 28.62,20.89 28.71,21.31 29.31,21.49 29.65,21.74 28.02,22 29.05,21.31 29.22,21.14 28.28,22.6 27.5,25.1 27.5,27.68 27.76,29.48 27.68,31.54 26.21,33.35 25.27,35.5 24.15,36.79 23.55,37.65 21.83,37.56 21.83,37.3 22.43,36.87 21.74,36.87 21.83,37.22 21.06,37.9 21.06,37.9 22.69,37.56 23.38,36.27 23.98,35.15 24.84,35.15 26.21,35.5 26.82,35.84 27.93,36.53 29.57,36.18 30.34,35.84 28.62,37.65 27.33,39.97 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65 27.59,40.65"></polyline><circle class="tip" id="hero-tip" cx="25.53" cy="42.72" r="1.05"></circle></g></svg><div class="fade"></div>
+    </div>
+    <div class="hud">
+      <div class="transport jsonly">
+        <button class="btn" type="button" id="play">Play</button>
+        <div class="scrub"><input type="range" id="scrub" min="0" max="99" step="1" value="0" aria-label="Replay step"></div>
+        <span class="stepno" id="stepno" aria-hidden="true">step 1</span>
+      </div>
+      <div class="under">
+        <p>A scripted demonstration from our simulator, redrawn.</p>
+        <ul class="key">
+          <li><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 1h14v10H1z" fill="none" stroke="#c3cee0" stroke-dasharray="3 2"></path></svg>Goal</li>
+          <li><svg viewBox="0 0 16 12" aria-hidden="true"><circle cx="8" cy="6" r="5" fill="#3d8bff"></circle></svg>Pusher, hollow when lifted</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="goal" aria-labelledby="h-goal">
+  <div class="wrap game">
+    <div class="table">
+      <p class="status jsonly" id="status" aria-live="polite">Goal hidden.</p>
+      <svg class="world" id="board" viewBox="0 0 59.3 75.1" tabindex="0" role="application" aria-label="Board with a hidden goal. Use the arrow keys to place your guess." aria-describedby="help"><defs><pattern id="dots2" width="5" height="5" patternUnits="userSpaceOnUse"><circle class="grid" cx="2.5" cy="2.5" r=".16"></circle></pattern></defs><rect x="-200" y="-200" width="460" height="480" fill="url(#dots2)"></rect>
+<g id="g-nojs"><path class="from" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(38.51 54.24) rotate(-177.82)"></path><polyline class="path" points="38.51,54.24 38.51,54.24 38.51,54.24 38.51,54.24 38.51,54.24 38.51,54.24 38.51,54.24 38.51,54.24 38.39,54.19 38.26,54.13 38.12,54.08 37.99,54.02 37.85,53.96 37.72,53.91 37.58,53.85 37.45,53.79 37.32,53.74 37.18,53.68 37.05,53.62 36.92,53.56 36.78,53.51 36.65,53.45 36.52,53.39 36.38,53.33 36.25,53.27 36.12,53.21 35.99,53.15 35.86,53.1 35.73,53.04 35.59,52.98 35.46,52.92 35.33,52.86 35.2,52.8 35.07,52.74 34.94,52.67 34.81,52.61 34.68,52.55 34.55,52.49 34.42,52.43 34.29,52.37 34.16,52.31 34.03,52.24 33.91,52.18 33.78,52.12 33.65,52.06 33.52,51.99 33.39,51.93 33.27,51.87 33.14,51.8 33.01,51.74 32.89,51.67 32.76,51.61 32.64,51.55 32.51,51.48 32.39,51.42 32.26,51.35 32.14,51.29 32.01,51.22 31.89,51.15 31.76,51.09 31.64,51.02 31.52,50.96 31.39,50.89 31.27,50.82 31.15,50.75 31.03,50.69 30.91,50.62 30.79,50.55 30.67,50.48 30.55,50.42 30.43,50.35 30.31,50.28 30.31,50.28 30.31,50.28 30.31,50.28 30.31,50.28 30.31,50.28 30.31,50.28 30.31,50.28 30.21,50.24 30.09,50.2 29.98,50.16 29.87,50.11 29.76,50.07 29.64,50.03 29.53,49.98 29.42,49.94 29.31,49.9 29.21,49.85 29.1,49.81 28.99,49.76 28.88,49.72 28.78,49.67 28.67,49.63 28.57,49.58 28.46,49.54 28.36,49.49 28.26,49.45 28.15,49.4 28.05,49.36 27.95,49.31 27.85,49.27 27.75,49.22 27.65,49.17 27.56,49.13 27.46,49.08 27.36,49.04 27.27,48.99 27.17,48.95 27.08,48.9 26.98,48.85 26.89,48.81 26.8,48.76 26.71,48.72 26.62,48.67 26.53,48.63 26.44,48.58 26.35,48.54 26.26,48.49 26.18,48.45 26.09,48.4 26.01,48.36 25.92,48.31 25.84,48.27 25.76,48.22 25.68,48.18 25.6,48.14 25.52,48.09 25.44,48.05 25.36,48.01 25.28,47.96 25.2,47.92 25.13,47.88 25.05,47.84 24.98,47.8 24.91,47.76 24.83,47.72 24.76,47.68 24.69,47.64 24.62,47.6 24.55,47.56 24.48,47.52 24.41,47.48 24.34,47.45 24.28,47.41 24.21,47.37 24.15,47.34 24.08,47.3 24.02,47.27 23.96,47.23 23.89,47.2 23.83,47.17 23.77,47.13 23.71,47.1 23.65,47.07 23.59,47.04 23.54,47.01 23.48,46.98 23.42,46.95 23.36,46.93 23.31,46.9 23.25,46.87 23.2,46.85 23.15,46.82 23.1,46.79 23.05,46.77 23,46.74 22.95,46.71 22.9,46.68 22.85,46.66 22.81,46.63 22.77,46.6 22.72,46.58 22.68,46.55 22.64,46.53 22.6,46.5 22.6,46.5 22.6,46.5 22.6,46.5 22.6,46.5"></polyline><path class="from" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(21.39 28.09) rotate(-58)"></path><polyline class="path" points="21.39,28.09 21.39,28.09 21.39,28.09 21.39,28.09 21.39,28.09 21.39,28.09 21.39,28.09 21.39,28.09 21.37,28.21 21.36,28.35 21.35,28.49 21.33,28.63 21.32,28.77 21.3,28.91 21.29,29.05 21.28,29.19 21.27,29.33 21.25,29.47 21.24,29.61 21.23,29.74 21.22,29.88 21.21,30.02 21.2,30.16 21.19,30.3 21.18,30.43 21.17,30.57 21.16,30.71 21.16,30.85 21.15,30.98 21.14,31.12 21.13,31.25 21.13,31.39 21.12,31.53 21.12,31.66 21.11,31.8 21.11,31.93 21.1,32.07 21.1,32.2 21.09,32.34 21.09,32.47 21.09,32.61 21.08,32.74 21.08,32.87 21.08,33.01 21.08,33.14 21.08,33.27 21.08,33.4 21.08,33.54 21.08,33.67 21.08,33.8 21.08,33.93 21.08,34.06 21.08,34.19 21.08,34.32 21.09,34.45 21.09,34.58 21.09,34.71 21.1,34.84 21.1,34.97 21.11,35.09 21.11,35.22 21.12,35.35 21.12,35.48 21.13,35.6 21.13,35.73 21.14,35.85 21.15,35.98 21.16,36.1 21.17,36.23 21.17,36.35 21.18,36.47 21.19,36.6 21.2,36.72 21.21,36.84 21.22,36.96 21.23,37.08 21.25,37.2 21.26,37.32 21.27,37.44 21.28,37.56 21.29,37.68 21.31,37.8 21.32,37.91 21.33,38.03 21.35,38.15 21.35,38.15 21.35,38.15 21.35,38.15 21.35,38.15 21.35,38.15 21.35,38.15 21.35,38.15 21.35,38.25 21.36,38.38 21.36,38.5 21.37,38.62 21.38,38.74 21.38,38.87 21.39,38.99 21.4,39.11 21.41,39.23 21.42,39.35 21.42,39.46 21.43,39.58 21.44,39.7 21.45,39.82 21.46,39.93 21.47,40.05 21.49,40.16 21.5,40.28 21.51,40.39 21.52,40.51 21.53,40.62 21.55,40.73 21.56,40.84 21.57,40.96 21.59,41.07 21.6,41.18 21.61,41.28 21.63,41.39 21.64,41.5 21.66,41.61 21.67,41.71 21.69,41.82 21.7,41.93 21.72,42.03 21.74,42.13 21.75,42.24 21.77,42.34 21.79,42.44 21.8,42.54 21.82,42.64 21.84,42.74 21.85,42.84 21.87,42.93 21.89,43.03 21.91,43.13 21.92,43.22 21.94,43.32 21.96,43.41 21.98,43.5 22,43.59 22.02,43.68 22.03,43.77 22.05,43.86 22.07,43.95 22.09,44.04 22.11,44.13 22.13,44.21 22.14,44.3 22.16,44.38 22.18,44.47 22.2,44.55 22.22,44.63 22.23,44.71 22.25,44.79 22.27,44.87 22.29,44.95 22.3,45.02 22.32,45.1 22.34,45.18 22.35,45.25 22.37,45.32 22.38,45.4 22.4,45.47 22.42,45.54 22.43,45.61 22.45,45.68 22.46,45.75 22.47,45.81 22.49,45.88 22.5,45.95 22.51,46.01 22.53,46.08 22.54,46.14 22.55,46.2 22.56,46.26 22.57,46.32 22.58,46.38 22.59,46.44 22.6,46.5 22.6,46.5 22.6,46.5 22.6,46.5 22.6,46.5"></polyline><path class="from" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(13.28 60.85) rotate(-64.04)"></path><polyline class="path" points="13.28,60.85 13.28,60.85 13.28,60.85 13.28,60.85 13.28,60.85 13.28,60.85 13.28,60.85 13.28,60.85 13.31,60.75 13.35,60.64 13.39,60.53 13.42,60.42 13.46,60.31 13.5,60.2 13.54,60.09 13.57,59.98 13.61,59.87 13.65,59.76 13.69,59.65 13.73,59.55 13.77,59.44 13.8,59.33 13.84,59.22 13.88,59.12 13.92,59.01 13.96,58.9 14,58.8 14.04,58.69 14.08,58.59 14.12,58.48 14.16,58.38 14.2,58.27 14.24,58.17 14.28,58.07 14.32,57.96 14.36,57.86 14.41,57.76 14.45,57.65 14.49,57.55 14.53,57.45 14.57,57.35 14.62,57.25 14.66,57.14 14.7,57.04 14.75,56.94 14.79,56.84 14.84,56.74 14.88,56.64 14.93,56.54 14.97,56.44 15.02,56.34 15.06,56.24 15.11,56.14 15.15,56.05 15.2,55.95 15.25,55.85 15.3,55.75 15.34,55.65 15.39,55.55 15.43,55.45 15.47,55.36 15.51,55.26 15.55,55.16 15.59,55.06 15.63,54.97 15.66,54.87 15.7,54.77 15.73,54.68 15.76,54.58 15.79,54.49 15.82,54.39 15.85,54.3 15.88,54.21 15.9,54.12 15.93,54.02 15.95,53.93 15.98,53.84 16,53.75 16.02,53.67 16.04,53.58 16.06,53.49 16.08,53.41 16.09,53.32 16.11,53.24 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.12,53.16 16.22,53.07 16.32,52.97 16.43,52.87 16.54,52.77 16.64,52.67 16.75,52.57 16.86,52.47 16.96,52.37 17.07,52.27 17.17,52.17 17.28,52.07 17.39,51.97 17.49,51.87 17.6,51.77 17.7,51.67 17.8,51.56 17.91,51.46 18.01,51.36 18.12,51.26 18.22,51.16 18.32,51.06 18.43,50.95 18.53,50.85 18.63,50.75 18.73,50.65 18.84,50.55 18.94,50.44 19.04,50.34 19.14,50.24 19.24,50.14 19.34,50.03 19.44,49.93 19.55,49.83 19.65,49.73 19.75,49.62 19.84,49.52 19.94,49.42 20.04,49.31 20.14,49.21 20.24,49.11 20.34,49 20.44,48.9 20.53,48.8 20.63,48.69 20.73,48.59 20.83,48.49 20.92,48.38 21.02,48.28 21.11,48.17 21.21,48.07 21.3,47.96 21.4,47.86 21.49,47.76 21.59,47.65 21.68,47.55 21.77,47.44 21.87,47.34 21.96,47.23 22.05,47.13 22.15,47.02 22.24,46.92 22.33,46.81 22.42,46.71 22.51,46.6 22.6,46.5 22.6,46.5 22.6,46.5 22.6,46.5 22.6,46.5"></polyline><path class="goal" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(22.6 46.5) rotate(-120)"></path></g><g id="g-hist"></g>
+<g id="g-goal" class="layer off"><path class="goal" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(22.6 46.5) rotate(-120)"></path></g>
+<g id="g-actor" class="layer off jsonly"><path id="g-tee" class="tee" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z"></path><polyline class="trail" id="g-trail"></polyline><circle class="tip" id="g-tip" r="1.05"></circle></g>
+<g id="g-guess" class="guess off"><path class="shape" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="rotate(-120)"></path><path class="cross" d="M-2 0h4M0-2v4"></path></g>
+<g id="g-miss" class="miss layer off"><line></line><circle r=".6"></circle><circle r=".6"></circle><text></text></g></svg>
+      <p class="cap">Drawn for illustration. Not recorded data.</p>
+    </div>
+    <div class="brief">
+      <div class="top">
+        <h2 id="h-goal">Where is the goal?</h2>
+        <p class="lead">The goal is never marked. The only clue is where the block ends up in each demonstration.</p>
+      </div>
+      <div class="rest">
+        <div class="demos jsonly" role="group" aria-labelledby="dl">
+          <span id="dl">Play a demonstration</span>
+          <div>
+            <button class="btn" type="button" data-demo="0" aria-pressed="false" aria-label="Demonstration 1">1</button>
+            <button class="btn" type="button" data-demo="1" aria-pressed="false" aria-label="Demonstration 2">2</button>
+            <button class="btn" type="button" data-demo="2" aria-pressed="false" aria-label="Demonstration 3">3</button>
+          </div>
+        </div>
+        <div class="acts jsonly">
+          <button class="btn solid" type="button" id="reveal" aria-disabled="true">Reveal the goal</button>
+          <button class="btn" type="button" id="round">New round</button>
+        </div>
+        <p class="help jsonly" id="help">Tap or drag to guess. With a keyboard, use the arrow keys on the board (Shift moves further), then Enter.</p>
+        <p class="then">The transformer gets the same clues, plus the robot’s current state, and has to pick the next arm movement.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sees" aria-labelledby="h-sees">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-sees">What the transformer sees</h2>
+      <p>We trained it from scratch to copy teachers that can see the goal. The transformer never sees it.</p>
+    </div>
+    <div class="sizes">
+      <span id="sz">Context sizes</span>
+      <p class="nojs">0, 1, 2, 4, 8.</p>
+      <div class="jsonly" role="radiogroup" aria-labelledby="sz" id="sizes" style="display:flex;gap:.5rem">
+        <button class="btn" type="button" role="radio" aria-checked="false" data-k="0">0</button><button class="btn" type="button" role="radio" aria-checked="false" data-k="1">1</button><button class="btn" type="button" role="radio" aria-checked="false" data-k="2">2</button><button class="btn" type="button" role="radio" aria-checked="true" data-k="4">4</button><button class="btn" type="button" role="radio" aria-checked="false" data-k="8">8</button>
+      </div>
+    </div>
+    <figure class="prompt" id="prompt" aria-label="The prompt: demonstration 1 to demonstration k, each 12 state and action pairs, then the current state, go into a causal GPT-2 style transformer, which outputs the next action for 7 joints. The goal is removed from every state.">
+      <ol class="seq"><li class="demo"><div class="pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="name"></span></li><li class="demo"><div class="pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="name"></span></li><li class="demo"><div class="pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="name"></span></li><li class="demo"><div class="pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="name"></span></li><li class="demo on first"><div class="pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="name">demonstration 1</span></li><li class="demo on"><div class="pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="name">…</span></li><li class="demo on"><div class="pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="name"></span></li><li class="demo on last"><div class="pairs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="name">demonstration k</span></li><li class="now"><div class="box"><i></i></div><span class="name">current state</span></li></ol>
+      <svg class="arcs" viewBox="0 0 1000 58" preserveAspectRatio="none" aria-hidden="true"><path class="gone" d="M949 2C949 6 56 6 56 2"></path><path class="gone" d="M949 2C949 15 169 15 169 2"></path><path class="gone" d="M949 2C949 23 281 23 281 2"></path><path class="gone" d="M949 2C949 32 393 32 393 2"></path><path class="" d="M949 2C949 40 506 40 506 2"></path><path class="" d="M949 2C949 49 618 49 618 2"></path><path class="" d="M949 2C949 57 730 57 730 2"></path><path class="" d="M949 2C949 66 843 66 843 2"></path></svg>
+      <div class="model">
+        <div><b>Causal GPT-2 style transformer</b><span>12 layers, 8 heads, width 256</span></div>
+        <div class="layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="out"><div>
+        <svg viewBox="0 0 16 34" aria-hidden="true"><path d="M8 0v30M2 24l6 7 6-7" fill="none" stroke="#f3efe6" stroke-width="1.5"></path></svg>
+        <span class="joints" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <p>next action, 7 joints</p>
+      </div></div>
+      <ul class="legend">
+        <li><i></i>state</li>
+        <li class="a"><i></i>action</li>
+        <li>Each demonstration is 12 state and action pairs.</li>
+        <li>Goal removed from every state.</li>
+      </ul>
+    </figure>
+  </div>
+</section>
+
+<section class="check" aria-labelledby="h-check">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-check">How we check it reads the demonstrations</h2>
+      <p>Three conditions from the same starting positions. A model that ignores its prompt would do the same in all three. We also test goals from a region it never trained on.</p>
+    </div>
+    <ul class="three">
+      <li><h3>Right goal</h3><p>Demonstrations of the goal being tested.</p><p class="big-n">79.7%</p><svg class="world" viewBox="0 2 59.3 62" role="img" aria-label="The block at its start, the tested goal dashed, and demonstrations ending on that same goal."><path class="path" d="M54 8Q41 13 38 24"></path><circle class="start" cx="54" cy="8" r="1.2"></circle><path class="path" d="M55 42Q46.5 39 38 24"></path><circle class="start" cx="55" cy="42" r="1.2"></circle><path class="path" d="M19 13Q33.5 15.5 38 24"></path><circle class="start" cx="19" cy="13" r="1.2"></circle><path class="end" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(38 24) rotate(-120)"></path><path class="goal" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(38 24) rotate(-120)"></path><path class="tee" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(21 48) rotate(22.92)"></path><circle class="tip" cx="10" cy="54" r="1.3"></circle></svg></li>
+      <li><h3>Wrong goal</h3><p>Demonstrations of a different goal.</p><p class="big-n">0%</p><svg class="world" viewBox="0 2 59.3 62" role="img" aria-label="The same start and tested goal, with demonstrations ending somewhere else."><path class="path" d="M5 7Q5 10.5 15 20"></path><circle class="start" cx="5" cy="7" r="1.2"></circle><path class="path" d="M33 9Q24 20.5 15 20"></path><circle class="start" cx="33" cy="9" r="1.2"></circle><path class="path" d="M4 35Q14.5 24.5 15 20"></path><circle class="start" cx="4" cy="35" r="1.2"></circle><path class="end" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(15 20) rotate(-120)"></path><path class="goal" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(38 24) rotate(-120)"></path><path class="tee" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(21 48) rotate(22.92)"></path><circle class="tip" cx="10" cy="54" r="1.3"></circle></svg></li>
+      <li><h3>No demonstrations</h3><p>Only the current state.</p><p class="big-n">0%</p><svg class="world" viewBox="0 2 59.3 62" role="img" aria-label="The same start and tested goal, with no demonstrations."><path class="goal" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(38 24) rotate(-120)"></path><path class="tee" d="M-10 -6.786L10 -6.786L10 -1.786L2.5 -1.786L2.5 13.214L-2.5 13.214L-2.5 -1.786L-10 -1.786Z" transform="translate(21 48) rotate(22.92)"></path><circle class="tip" cx="10" cy="54" r="1.3"></circle></svg></li>
+    </ul>
+    <div class="foot"><ul class="key">
+      <li><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 1h14v10H1z" fill="none" stroke="#0b3270" stroke-dasharray="3 2"></path></svg>Goal being tested</li>
+      <li><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 1h14v10H1z" fill="#fdb515"></path></svg>Where the prompt’s demonstrations end</li>
+      <li>Drawn for illustration.</li>
+    </ul>
+    </div>
+    <p class="cap">Share of trials that end with the block on the goal, for the model trained on a state-based policy. New goals in the training region, 4 demonstrations, 3 training seeds. The policy it learned from can see the goal and finishes 92.2%.</p>
+    <p class="turn">On goals from a region it never trained on, it finishes only 11.1%. It often gets the block there, but rarely holds it.</p>
+
+    <div class="src">
+      <div>
+        <h3>Who gives the demonstrations matters</h3>
+        <p>We trained the same model on three kinds of demonstrator, with the same amount of data. Here it gets 20 one-second clips instead of full demonstrations.</p>
+      </div>
+      <table>
+        <caption>How much closer the clips bring the block to the goal, in cm</caption>
+        <thead><tr><th scope="col">Demonstrator</th><th scope="col">Training region</th><th scope="col">New region</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Policy that reads the simulator state</th><td><b style="--v:9.3">9.3</b></td><td><b style="--v:10.6">10.6</b></td></tr>
+          <tr><th scope="row">Policy that uses a camera</th><td><b style="--v:4.9">4.9</b></td><td><b style="--v:4.6">4.6</b></td></tr>
+          <tr><th scope="row">Hand-written script</th><td><b style="--v:4.2">4.2</b></td><td><b style="--v:3.8">3.8</b></td></tr>
+        </tbody>
+      </table>
+      <p class="cap">Compared with no clips, after 15 seconds, averaged over 3 training seeds. In this harder test the block rarely reached the goal. The camera policy was also the weakest demonstrator, so the gap isn’t only about vision.</p>
+    </div>
+  </div>
+</section>
+
+<section class="hard" aria-labelledby="h-hard">
+  <div class="wrap">
+    <h2 id="h-hard">What makes it hard</h2>
+    <ul>
+      <li>Each action changes what the model sees next, so small errors build up.</li>
+      <li>It reads the goal mostly from where the block stops. The motion before that adds little.</li>
+      <li>Our state-based setup gives the model no memory of its own past moves. It has only the demonstrations and the current state.</li>
+      <li>Everything so far is in simulation.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <div>
+    <p class="team"><span>Izat Rasyad,</span> <span>Nathan Jimenez,</span> <span>Jimmy Liu,</span> <span>Neil Chen</span></p>
+    <div class="next">
+      <p>Next project</p>
+      <a class="big" href="../brain-decoding/">Decoding the brain<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15M11 4l6 6-6 6"></path></svg></a>
+      <p class="end"><a href="../../">Back to home</a><a href="mailto:nathan1723@berkeley.edu">nathan1723@berkeley.edu</a></p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(()=>{
+const CY=(250-562.5)/175;
+const TP=[[-10,5],[10,5],[10,0],[2.5,0],[2.5,-15],[-2.5,-15],[-2.5,0],[-10,0]].map(([x,y])=>[x,-(y-CY)]);
+const GA=-2*Math.PI/3, RP=1, C=6.5, MU=.5;
+const place=(q,[x,y])=>{const c=Math.cos(q[2]),s=Math.sin(q[2]);return[q[0]+x*c-y*s,q[1]+x*s+y*c]};
+function closest(q,px,py){
+  let best=1e9,pt,inside=false;const V=TP.map(p=>place(q,p));
+  for(let i=0,j=V.length-1;i<V.length;j=i++){
+    const[ax,ay]=V[j],[bx,by]=V[i],dx=bx-ax,dy=by-ay;
+    const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));
+    const x=ax+t*dx,y=ay+t*dy,d=Math.hypot(px-x,py-y);
+    if(d<best){best=d;pt=[x,y]}
+    if((by>py)!==(ay>py)&&px<(ax-bx)*(py-by)/(ay-by)+bx)inside=!inside;
+  }
+  return{d:inside?-best:best,pt};
+}
+/* quasi-static pushing, ellipsoidal limit surface, Coulomb friction at the contact */
+function step(q,px,py,ux,uy){
+  for(let it=0;it<4;it++){
+    const{d,pt}=closest(q,px,py);
+    const pen=RP-d;if(pen<1e-4)return q;
+    let nx=pt[0]-px,ny=pt[1]-py,l=Math.hypot(nx,ny)*(d<0?-1:1);nx/=l;ny/=l;
+    const rx=pt[0]-q[0],ry=pt[1]-q[1],c2=C*C,den=c2+rx*rx+ry*ry;
+    let vx=((c2+rx*rx)*ux+rx*ry*uy)/den, vy=(rx*ry*ux+(c2+ry*ry)*uy)/den;
+    const fa=Math.atan2(nx*vy-ny*vx,nx*vx+ny*vy),lim=Math.atan(MU);
+    if(Math.abs(fa)>lim){const a=Math.atan2(ny,nx)+Math.sign(fa)*lim;vx=Math.cos(a);vy=Math.sin(a)}
+    const w=(rx*vy-ry*vx)/c2, vn=(vx-w*ry)*nx+(vy+w*rx)*ny;
+    if(vn<=1e-6)return q;
+    const k=pen/vn;
+    q=[q[0]+vx*k,q[1]+vy*k,q[2]+w*k];
+  }
+  return q;
+}
+function demo(goal,pushes,park){
+  const K=[];let q=[0,0,0],t=0,px,py;
+  const add=(dt,lift)=>{t+=dt;K.push([t,q[0],q[1],q[2],px,py,lift])};
+  for(const p of pushes){
+    const A=place(q,TP[p.e]),B=place(q,TP[(p.e+1)%8]);
+    const ex=B[0]-A[0],ey=B[1]-A[1],l=Math.hypot(ex,ey);
+    let ox=ey/l,oy=-ex/l;                     /* outward normal */
+    const m=[A[0]+ex*p.t,A[1]+ey*p.t];
+    if(closest(q,m[0]+ox*.2,m[1]+oy*.2).d<0){ox=-ox;oy=-oy}
+    const sx=m[0]+ox*(RP+.02),sy=m[1]+oy*(RP+.02);
+    if(closest(q,sx,sy).d<RP-.01)return null;
+    const a=Math.atan2(-oy,-ox)+p.a,dx=Math.cos(a),dy=Math.sin(a);
+    if(px===undefined){px=sx-dx*7;py=sy-dy*7;add(0,1)}
+    const lx=px,ly=py,dist=Math.hypot(sx-lx,sy-ly),n=Math.ceil(dist/1.2)||1;
+    for(let i=1;i<=n;i++){const u=i/n,s=u*u*(3-2*u);px=lx+(sx-lx)*s;py=ly+(sy-ly)*s;add(Math.max(.25,dist/34)/n,1)}
+    add(.12,0);
+    let free=0;const N=Math.round(p.L/.15);
+    for(let i=1;i<=N;i++){
+      px+=dx*.15;py+=dy*.15;const b=q;q=step(q,px,py,dx,dy);
+      free=b===q?free+.15:0;if(free>.6)return null;
+      add(.15/11,0);
+    }
+    const bx=px,by=py;
+    for(let i=1;i<=4;i++){px=bx-dx*i*.5;py=by-dy*i*.5;add(.04,i>1)}
+  }
+  /* quasi-static motion is unchanged by a rigid move of the whole scene: put the last pose exactly on the goal */
+  const [fx,fy,fa]=q,R=GA-fa,c=Math.cos(R),s=Math.sin(R);
+  const mv=(x,y)=>[goal[0]+(x-fx)*c-(y-fy)*s,goal[1]+(x-fx)*s+(y-fy)*c];
+  return K.map(([t,x,y,a,ux,uy,l])=>[t,...mv(x,y),a+R,...mv(ux,uy),+l]);
+}
+
+const TRACK={"f":[[31.46,19.88,2.341,25.53,42.72,0,0],[31.46,19.88,2.341,26.9,42.72,0,0],[31.46,19.88,2.341,27.16,42.8,1,0],[31.46,19.88,2.341,26.47,41.08,1,0],[31.46,19.88,2.341,26.39,38.33,1,0],[31.46,19.88,2.341,27.25,35.58,1,0],[31.46,19.88,2.341,27.68,32.14,1,0],[31.46,19.88,2.341,28.02,29.65,1,0],[31.46,19.88,2.341,28.36,26.9,1,0],[31.46,19.88,2.341,29.05,24.15,1,0],[31.46,19.88,2.341,28.96,21.74,1,0],[31.46,19.88,2.341,28.88,19.51,1,0],[31.46,19.88,2.341,29.39,17.45,1,0],[31.46,19.88,2.341,29.05,15.3,1,0],[31.46,19.88,2.341,30.6,13.49,1,0],[31.46,19.88,2.341,31.11,12.89,1,0],[31.46,19.88,2.341,31.03,13.41,0,0],[31.46,19.88,2.341,31.46,13.84,0,0],[31.46,19.88,2.341,31.28,13.84,0,0],[31.46,19.88,2.341,32.06,14.53,0,0],[32.69,21.04,2.198,34.12,15.9,0,0],[33.07,22.99,2.058,34.81,18.31,0,0],[32.38,25.24,1.917,34.46,20.97,0,0],[31.82,27.2,1.86,34.12,23.03,0,0],[31.28,29.21,1.743,34.12,25.44,0,0],[30.32,31.18,1.618,33.43,27.85,0,0],[30.01,31.64,1.586,33.09,27.93,0,0],[30.01,31.64,1.588,32.75,26.73,0,0],[30.01,31.64,1.588,32.83,26.3,0,0],[30.01,31.64,1.588,33.09,26.73,0,0],[30.01,31.64,1.588,33.43,27.16,0,0],[30.01,31.64,1.588,32.4,26.73,0,0],[30.01,31.64,1.588,30.77,24.5,0,0],[30.01,31.64,1.588,29.74,22.86,0,0],[29.98,31.6,1.588,28.96,21.66,0,0],[29.98,31.56,1.588,29.05,20.63,0,0],[29.98,31.56,1.588,28.62,20.89,0,0],[30.17,32.03,1.563,28.71,21.31,0,0],[30.17,32.03,1.563,29.31,21.49,0,0],[30.17,32.03,1.563,29.65,21.74,0,0],[29.63,32.12,1.631,28.02,22,0,0],[29.63,32.07,1.631,29.05,21.31,0,0],[29.63,32.07,1.631,29.22,21.14,1,0],[29.63,32.07,1.631,28.28,22.6,1,0],[29.63,32.07,1.631,27.5,25.1,1,0],[29.63,32.07,1.631,27.5,27.68,1,0],[29.63,32.07,1.631,27.76,29.48,1,0],[29.63,32.07,1.631,27.68,31.54,1,0],[29.63,32.07,1.631,26.21,33.35,1,0],[29.63,32.07,1.631,25.27,35.5,1,0],[29.63,32.07,1.631,24.15,36.79,1,0],[29.63,32.07,1.631,23.55,37.65,1,0],[29.63,32.07,1.631,21.83,37.56,1,0],[29.63,32.07,1.631,21.83,37.3,1,0],[29.63,32.07,1.631,22.43,36.87,0,0],[29.63,32.07,1.631,21.74,36.87,0,0],[29.63,32.07,1.631,21.83,37.22,0,0],[29.63,32.07,1.631,21.06,37.9,0,0],[29.63,32.07,1.631,21.06,37.9,0,0],[29.89,31.82,1.631,22.69,37.56,0,0],[31.05,30.79,1.691,23.38,36.27,0,0],[31.28,30.83,1.718,23.98,35.15,0,0],[31.79,30.7,1.758,24.84,35.15,0,0],[32.7,30.5,1.851,26.21,35.5,0,0],[33.06,30.55,1.906,26.82,35.84,0,0],[33.68,30.68,1.978,27.93,36.53,0,0],[34.9,30.05,2.043,29.57,36.18,0,1],[35.53,29.54,2.063,30.34,35.84,0,1],[35.52,29.52,2.058,28.62,37.65,0,1],[35.52,29.52,2.058,27.33,39.97,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1],[35.52,29.52,2.058,27.59,40.65,0,1]]}, ROUNDS=[{"goal":[22.6,46.5],"demos":[[[7,0.53,0.18,9.6],[7,0.3,-0.33,14.5]],[[1,0.15,-0.18,11.5],[1,0.48,0.21,13.4]],[[5,0.64,0.05,11.6],[0,0.29,-0.32,9.8]]]},{"goal":[35.6,23.5],"demos":[[[5,0.75,-0.28,9.6],[5,0.64,0.05,11.3]],[[3,0.37,0.23,9.7],[3,0.3,-0.25,14.5]],[[7,0.27,0,8.1],[5,0.17,0.27,9.1],[0,0.19,-0.27,13.5]]]},{"goal":[25.6,34],"demos":[[[5,0.75,-0.24,10.7],[5,0.64,0.07,11.3]],[[6,0.24,0.24,14.2],[6,0.21,-0.1,9.2]],[[2,0.81,-0.1,14.7],[4,0.72,0.34,7.9]]]}];
+const $=s=>document.querySelector(s), still=matchMedia('(prefers-reduced-motion: reduce)');
+const lerp=(a,b,u)=>a+(b-a)*u;
+const turn=(a,b,u)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
+const pose=(x,y,a)=>`translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${(a*180/Math.PI).toFixed(3)})`;
+const ICON={play:'<svg viewBox="0 0 11 12" aria-hidden="true"><path d="M1 0l10 6-10 6z"/></svg>',pause:'<svg viewBox="0 0 11 12" aria-hidden="true"><path d="M1 0h3v12H1zM7 0h3v12H7z"/></svg>'};
+function watch(el,fn){new IntersectionObserver(e=>{const r=e[e.length-1];fn(r.intersectionRatio,r.isIntersecting)},{threshold:[0,.25,.5,.75,1]}).observe(el)}
+
+/* ---- the replay: tracked from the simulator plot, 100 steps at 20 Hz ---- */
+(()=>{
+  const F=TRACK.f, N=F.length, tee=$('#hero-tee'), tip=$('#hero-tip'), trail=$('#hero-trail'), world=$('#hero-state'), scrub=$('#scrub'), stepno=$('#stepno'), btn=$('#play');
+  let pos=0, want=!still.matches, seen=true, raf=0, last=0, hold=0, shown=-1;
+  function draw(){
+    const i=Math.min(N-1,Math.floor(pos)), j=Math.min(N-1,i+1), u=pos-i, a=F[i], b=F[j];
+    tee.setAttribute('transform',pose(lerp(a[0],b[0],u),lerp(a[1],b[1],u),-turn(a[2],b[2],u)));
+    const x=lerp(a[3],b[3],u), y=lerp(a[4],b[4],u);
+    tip.setAttribute('cx',x.toFixed(3)); tip.setAttribute('cy',y.toFixed(3));
+    tip.classList.toggle('up',!!a[5]);
+    world.classList.toggle('done',!!a[6]);
+    let d=''; for(let k=Math.max(0,i-40);k<=i;k++) d+=`${F[k][3]},${F[k][4]} `;
+    trail.setAttribute('points',d+x.toFixed(3)+','+y.toFixed(3));
+    if(i!==shown){shown=i;scrub.value=i;stepno.textContent=`step ${i+1}/${N}`;scrub.setAttribute('aria-valuetext',`Step ${i+1} of ${N}, pusher ${a[5]?'lifted':'down'}`)}
+  }
+  function tick(now){
+    const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now;
+    if(pos>=N-1){hold+=dt;if(hold>1.6){pos=0;hold=0;draw()}}
+    else{pos=Math.min(N-1,pos+dt*20);draw()}
+    raf=requestAnimationFrame(tick);
+  }
+  function sync(){
+    const run=want&&seen&&!document.hidden;
+    if(run&&!raf){last=performance.now();raf=requestAnimationFrame(tick)}
+    if(!run&&raf){cancelAnimationFrame(raf);raf=0}
+    btn.innerHTML=(want?ICON.pause+'Pause':ICON.play+'Play'); btn.setAttribute('aria-label',(want?'Pause':'Play')+' replay');
+  }
+  btn.addEventListener('click',()=>{want=!want;if(want&&pos>=N-1){pos=0;hold=0}sync()});
+  scrub.addEventListener('input',()=>{want=false;pos=+scrub.value;hold=0;sync();draw()});
+  /* timeline shows when the tip is down and pushing */
+  let stops=[]; for(let i=0;i<N;i++){const c=F[i][5]?'rgb(243 239 230/.22)':'rgb(243 239 230/.62)';stops.push(`${c} ${i}% ${i+1}%`)}
+  scrub.style.setProperty('--bar',`linear-gradient(90deg,${stops.join(',')})`);
+  watch($('#replay'),(r,on)=>{seen=on;sync()});
+  document.addEventListener('visibilitychange',sync);
+  still.addEventListener('change',()=>{want=!still.matches;sync()});
+  /* still state: the finished push, with its path */
+  if(still.matches) pos=N-1;
+  draw(); sync();
+})();
+
+/* ---- where is the goal ---- */
+(()=>{
+  const board=$('#board'), tee=$('#g-tee'), tip=$('#g-tip'), trail=$('#g-trail'), actor=$('#g-actor'), hist=$('#g-hist'), goalEl=$('#g-goal'), guessEl=$('#g-guess'), miss=$('#g-miss'), status=$('#status');
+  const btns=[...document.querySelectorAll('[data-demo]')], reveal=$('#reveal'), roundBtn=$('#round');
+  const W=59.3, H=75.1, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  let r=0, demos, goal, cur=-1, t=0, playing=false, seen=new Set(), guess=null, open=false, raf=0, last=0, vis=0, touched=false;
+  const say=s=>{if(status.textContent!==s)status.textContent=s};
+  function load(){
+    goal=ROUNDS[r].goal; demos=ROUNDS[r].demos.map(d=>demo(goal,d.map(([e,t,a,L])=>({e,t,a,L}))));
+    cancelAnimationFrame(raf); playing=false; cur=-1; t=0; seen.clear(); guess=null; open=false; touched=false;
+    hist.innerHTML=''; goalEl.classList.add('off'); guessEl.classList.add('off'); miss.classList.add('off'); actor.classList.remove('off');
+    goalEl.firstElementChild.setAttribute('transform',pose(goal[0],goal[1],GA));
+    put(demos[0],0); ui(); say('Goal hidden. Play a demonstration.');
+  }
+  function at(K,time){let i=0;while(i<K.length-2&&K[i+1][0]<=time)i++;const a=K[i],b=K[i+1],u=clamp((time-a[0])/(b[0]-a[0]||1),0,1);return[i,lerp(a[1],b[1],u),lerp(a[2],b[2],u),turn(a[3],b[3],u),lerp(a[4],b[4],u),lerp(a[5],b[5],u),b[6]]}
+  function put(K,time){
+    const[i,x,y,a,px,py,up]=at(K,time);
+    tee.setAttribute('transform',pose(x,y,a)); tip.setAttribute('cx',px.toFixed(3)); tip.setAttribute('cy',py.toFixed(3)); tip.classList.toggle('up',!!up);
+    let d=''; for(let k=0;k<=i;k++) if(K[k][0]>time-1.4) d+=`${K[k][4].toFixed(2)},${K[k][5].toFixed(2)} `;
+    trail.setAttribute('points',d+px.toFixed(2)+','+py.toFixed(2));
+  }
+  function ui(){
+    btns.forEach((b,i)=>{b.setAttribute('aria-pressed',i===cur&&playing);b.classList.toggle('seen',seen.has(i))});
+    reveal.setAttribute('aria-disabled',!(guess&&seen.size&&!open));
+  }
+  const ask=()=>open?null:say(guess?(seen.size<3?'Reveal, or watch another.':'Now reveal the goal.'):'Where did it end? Place your guess.');
+  function run(){
+    if(!raf&&playing&&vis>0&&!document.hidden){last=performance.now();raf=requestAnimationFrame(tick)}
+  }
+  function halt(){cancelAnimationFrame(raf);raf=0}
+  function tick(now){
+    raf=0; t+=Math.max(0,Math.min(.05,(now-last)/1000)); last=now;
+    const K=demos[cur], end=K[K.length-1][0];
+    put(K,Math.min(t,end));
+    if(t>end&&!seen.has(cur)){seen.add(cur);ui();say('It ends here. Remember the spot.')}
+    if(t>end+1.3){playing=false;if(!open)actor.classList.add('off');ui();ask();return}
+    run();
+  }
+  function play(i){
+    halt(); cur=i; t=0; playing=true; touched=true; actor.classList.remove('off'); put(demos[i],0); ui();
+    if(!open) say(`Demonstration ${i+1}. Watch where it stops.`);
+    run();
+  }
+  function showGuess(){
+    guessEl.classList.remove('off');
+    guessEl.setAttribute('transform',`translate(${guess[0]} ${guess[1]})`);
+    board.setAttribute('aria-label',`Board with a hidden goal. Your guess is ${(guess[0]-W/2).toFixed(1)} cm right and ${(H/2-guess[1]).toFixed(1)} cm up from the centre.`);
+  }
+  function setGuess(x,y){
+    if(open) return;
+    touched=true; guess=[+clamp(x,6,W-6).toFixed(2),+clamp(y,6,H-6).toFixed(2)];
+    showGuess(); ui(); if(!playing) seen.size?ask():say('Now play a demonstration to check it.');
+  }
+  function doReveal(){
+    if(!(guess&&seen.size&&!open)) return;
+    open=true; halt(); playing=false; actor.classList.add('off');
+    const cm=Math.hypot(guess[0]-goal[0],guess[1]-goal[1]);
+    let h=''; [...seen].forEach(i=>{const K=demos[i],s=K[0];let p='';K.forEach(k=>p+=`${k[1].toFixed(2)},${k[2].toFixed(2)} `);h+=`<path class="from" d="${OUT}" transform="${pose(s[1],s[2],s[3])}"/><polyline class="path" points="${p}"/>`});
+    hist.innerHTML=h; goalEl.classList.remove('off'); miss.classList.remove('off');
+    const[l,a,b,tx]=miss.children;
+    l.setAttribute('x1',guess[0]);l.setAttribute('y1',guess[1]);l.setAttribute('x2',goal[0]);l.setAttribute('y2',goal[1]);
+    a.setAttribute('cx',guess[0]);a.setAttribute('cy',guess[1]);b.setAttribute('cx',goal[0]);b.setAttribute('cy',goal[1]);
+    tx.setAttribute('x',clamp((guess[0]+goal[0])/2,8,W-8));tx.setAttribute('y',clamp(Math.min(guess[1],goal[1])-2,4,H-2));tx.textContent=cm.toFixed(1)+' cm';
+    ui(); say(`Your guess was ${cm.toFixed(1)} cm off.`);
+  }
+  const OUT='M'+TP.map(p=>p.map(v=>v.toFixed(3)).join(' ')).join('L')+'Z';
+  btns.forEach((b,i)=>b.addEventListener('click',()=>play(i)));
+  reveal.addEventListener('click',doReveal);
+  roundBtn.addEventListener('click',()=>{r=(r+1)%ROUNDS.length;halt();load();say('New hidden goal.')});
+  const toCm=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(board.getScreenCTM().inverse());
+  let drag=null, dragged=false;
+  board.addEventListener('click',e=>{if(dragged){dragged=false;return}const p=toCm(e);setGuess(p.x,p.y)});
+  guessEl.addEventListener('pointerdown',e=>{if(open||!e.isPrimary||e.button)return;e.preventDefault();const p=toCm(e);drag=[p.x-guess[0],p.y-guess[1]];dragged=true;guessEl.setPointerCapture(e.pointerId)});
+  guessEl.addEventListener('pointermove',e=>{if(!drag)return;const p=toCm(e);setGuess(p.x-drag[0],p.y-drag[1])});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>guessEl.addEventListener(n,()=>{drag=null;setTimeout(()=>dragged=false)}));
+  /* touch-action is ignored on shapes inside an SVG, so hold the page still for the outline only */
+  guessEl.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+  board.addEventListener('keydown',e=>{
+    const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(m){e.preventDefault();const s=e.shiftKey?2.5:.5,g=guess||[W/2,H/2];setGuess(g[0]+m[0]*s,g[1]+m[1]*s)}
+    else if(e.key==='Enter'||e.key===' '){e.preventDefault();doReveal()}
+  });
+  $('#g-nojs').remove();
+  watch(board,ratio=>{
+    vis=ratio;
+    if(!ratio) halt(); else run();
+    if(ratio>=.75&&!touched&&!still.matches) play(0);
+  });
+  document.addEventListener('visibilitychange',()=>document.hidden?halt():run());
+  load();
+})();
+
+/* ---- context size ---- */
+(()=>{
+  const group=$('#sizes'), radios=[...group.children], slots=[...document.querySelectorAll('.demo')], arcs=[...document.querySelectorAll('.arcs path')], narrow=matchMedia('(max-width:899px)');
+  let k=4;
+  function paint(){
+    radios.forEach(b=>{const on=+b.dataset.k===k;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1});
+    slots.forEach((s,i)=>{
+      const n=i-(8-k)+1, on=n>0;
+      s.classList.toggle('on',on); s.classList.toggle('first',n===1&&k>1); s.classList.toggle('last',on&&n===k);
+      s.querySelector('.name').textContent=on&&(n===1||n===k)?'demonstration '+n:on&&n===2&&k>2?'…':'';
+      arcs[i].classList.toggle('gone',!on);
+    });
+  }
+  radios.forEach((b,i)=>{
+    b.addEventListener('click',()=>{k=+b.dataset.k;paint()});
+    b.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const n=radios[(i+d+radios.length)%radios.length];k=+n.dataset.k;paint();n.focus()});
+  });
+  paint();
+})();
+
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery swap on a moving robot, Nathan Jimenez</title>
+<meta name="description" content="A UR7e arm puts a charged pack on a driving TurtleBot3 and pulls out the dead one. The TurtleBot never stops.">
+<meta property="og:title" content="Battery swap on a moving robot, Nathan Jimenez">
+<meta property="og:description" content="A UR7e arm puts a charged pack on a driving TurtleBot3 and pulls out the dead one. The TurtleBot never stops.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#04183a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%2304183a'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23fdb515'/%3E%3C/svg%3E">
+<link rel="preload" href="../../fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Gloock;src:url(../../fonts/gloock.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Hanken;src:url(../../fonts/hanken.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
+
+<script>document.documentElement.className='js'</script>
+<style>
+:root{--stage:#04183a;--porcelain:#f3efe6;--soft:#c3cee0;--page:#f4f5f7;--ink:#0d1a30;--muted:#4b586e;--accent:#0b3270;--pale:#c9d7f0;--gold:#fdb515;
+  --pad:clamp(1.25rem,5vw,5rem);--sec:clamp(3rem,4.5vw,5.5rem);--out:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--page);color:var(--ink);font:400 1.0625rem/1.6 Hanken,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:Gloock,Georgia,serif;font-weight:400;text-wrap:balance}
+p{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:2px}
+::selection{background:var(--gold);color:var(--stage)}
+img,video,svg{display:block;max-width:100%}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;z-index:20;background:var(--porcelain);color:var(--ink);padding:.6rem 1rem}
+.skip:focus{left:8px;top:8px}
+h2{font-size:clamp(2.3rem,4.2vw,4.2rem);line-height:1.04;letter-spacing:-.012em;color:var(--accent)}
+.wrap{max-width:88rem;margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
+.btn{font:600 .875rem/1 Hanken,sans-serif;border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:99px;min-height:44px;padding:0 1.15rem;cursor:pointer;transition:transform .16s var(--out)}
+.btn:active{transform:scale(.97)}
+html:not(.js) .needjs{display:none!important}
+
+/* ---------- 1. opening ---------- */
+.hero{position:relative;background:var(--stage);color:var(--porcelain);height:max(100svh,660px);display:flex;flex-direction:column;overflow:hidden}
+.hero nav{position:absolute;z-index:5;top:0;right:0;left:0;display:flex;justify-content:flex-end;gap:clamp(1.1rem,3vw,2.4rem);padding:1rem var(--pad)}
+.hero nav a{text-decoration:none;font-weight:500;padding:.35rem 0}
+.hero nav a:hover{text-decoration:underline}
+.hero nav a.me{white-space:nowrap;margin-right:auto;font:400 1.25rem/1.4 Gloock,serif}
+.view{position:relative;flex:1;min-height:0}
+#dwg{position:absolute;inset:0;width:100%;height:100%}
+.shade{position:absolute;top:0;bottom:0;left:0;width:calc(var(--left,34rem) + 1.5rem);background:linear-gradient(90deg,var(--stage) calc(100% - 4rem),rgb(4 24 58/0));pointer-events:none}
+.words{position:absolute;z-index:3;left:var(--pad);top:clamp(3.8rem,10svh,8rem);width:min(36rem,39vw)}
+h1{font-size:clamp(2.6rem,min(4.5vw,8svh),5rem);line-height:1.02;letter-spacing:-.018em}
+.line{font-size:clamp(1.0625rem,1.4vw,1.3rem);line-height:1.45;margin-top:clamp(.7rem,1.8svh,1.4rem);max-width:25em}
+.facts{list-style:none;margin-top:clamp(.6rem,1.6svh,1.4rem);font-size:.9375rem;line-height:1.45;color:var(--soft);max-width:30em}
+.facts li+li{margin-top:.1rem}
+.facts b{color:var(--porcelain);font-weight:600;margin-right:.35em}
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.4rem;margin-top:clamp(.8rem,2svh,1.5rem);font-weight:600}
+.links a{padding:.35rem 0}
+.links .primary{background:var(--porcelain);color:var(--stage);text-decoration:none;padding:.6rem 1.2rem;border-radius:99px}
+.links .primary:hover{background:#fff}
+
+.draw{fill:none;stroke:var(--pale);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.draw .o{fill:var(--stage)}
+.draw .t{stroke-width:1.1}
+.draw .hv{stroke-width:3}
+.draw .dash{stroke-dasharray:14 5 3 5;stroke-width:1.1}
+.draw .hid{stroke-dasharray:7 6;stroke-width:1.2}
+.draw .w{fill:var(--pale);stroke:var(--pale)}
+.draw text{fill:var(--pale);stroke:none;font:600 19px Hanken,sans-serif}
+.draw text.big{font:400 36px Gloock,serif;fill:#fff}
+.draw .dead{fill:url(#hatch)}
+.draw .full{fill:var(--pale)}
+.legend{position:absolute;left:var(--pad);bottom:.6rem;display:flex;gap:1.2rem;font-size:.8125rem;color:var(--soft);z-index:2}
+.legend i{display:inline-block;width:20px;height:10px;border:1.5px solid var(--pale);margin-right:7px}
+.legend i.c{background:var(--pale)}
+.legend i.d{background:repeating-linear-gradient(135deg,var(--pale) 0 1.5px,transparent 1.5px 5px)}
+
+/* the scrubber is a dimension chain along the swap's own clock */
+.dock{position:relative;z-index:4;display:grid;grid-template-columns:auto 14rem minmax(0,1fr);align-items:center;column-gap:1.1rem;padding:.6rem var(--pad) .7rem;border-top:1px solid rgb(201 215 240/.3);background:var(--stage)}
+#play{width:64px;height:64px;border-radius:50%;border:0;background:var(--porcelain);color:var(--stage);cursor:pointer;display:grid;place-items:center;transition:transform .16s var(--out)}
+#play:hover{background:#fff}
+#play:active{transform:scale(.94)}
+#play svg{width:24px;height:24px;fill:currentColor}
+#play[data-on="1"] .ip,#play[data-on="0"] .iq{display:none}
+#step{font:400 1.45rem/1.15 Gloock,serif;min-height:2.3em;display:flex;align-items:flex-end}
+#clock{font-size:.875rem;color:var(--soft);font-variant-numeric:tabular-nums}
+.time{--tw:44px;position:relative;height:5.9rem}
+html:not(.js) .dock{display:block}
+html:not(.js) .readout,html:not(.js) .secs{display:none}
+html:not(.js) .time{height:auto}
+html:not(.js) .stages{position:static;display:flex;flex-wrap:wrap;gap:.2rem 1.6rem}
+html:not(.js) .stages li{position:static;width:auto;height:auto}
+html:not(.js) .stages i{display:none}
+html:not(.js) .stages button,html:not(.js) .stages .r2 button{position:static;display:block;cursor:default;pointer-events:none}
+html:not(.js) .stages button::before{display:none}
+.stages{list-style:none;position:absolute;left:calc(var(--tw)/2);right:calc(var(--tw)/2);top:0;bottom:0}
+.stages li{position:absolute;left:calc(var(--a)*100%);width:calc(var(--w)*100%);top:0;height:100%}
+.stages i{position:absolute;left:0;right:0;top:1.35rem;height:1px;background:rgb(201 215 240/.55)}
+.stages i::before{content:"";position:absolute;left:0;top:-9px;width:1px;height:19px;background:var(--pale)}
+.stages li:last-child i::after{content:"";position:absolute;right:0;top:-9px;width:1px;height:19px;background:var(--pale)}
+.stages li.on i{height:3px;top:calc(1.35rem - 1px);background:#fff}
+.stages button{position:absolute;left:0;top:2.65rem;font:500 .8125rem/1.2 Hanken,sans-serif;white-space:nowrap;color:var(--soft);background:none;border:0;padding:.3rem 0;cursor:pointer}
+.stages .r2 button{top:4.25rem}
+.stages .r2 button::before{content:"";position:absolute;left:0;bottom:100%;height:1.45rem;width:1px;background:rgb(201 215 240/.3)}
+.stages button:hover{color:#fff;text-decoration:underline}
+.stages li.on button{color:#fff;font-weight:700}
+.secs{position:absolute;left:22px;right:21px;top:calc(1.35rem + 5px);height:5px;background:repeating-linear-gradient(90deg,rgb(201 215 240/.5) 0 1px,transparent 1px calc((100% - 1px)/16))}
+#scrub{position:absolute;left:0;top:0;width:100%;height:2.75rem;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:ew-resize;touch-action:none}
+#scrub::-webkit-slider-runnable-track{height:2.75rem;background:transparent}
+#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;border:0;background:radial-gradient(circle at 50% 9px,var(--gold) 0 8px,transparent 8.5px),linear-gradient(var(--gold),var(--gold)) 50% 9px/2px 35px no-repeat}
+#scrub::-moz-range-track{height:2.75rem;background:transparent}
+#scrub::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:0;background:radial-gradient(circle at 50% 9px,var(--gold) 0 8px,transparent 8.5px),linear-gradient(var(--gold),var(--gold)) 50% 9px/2px 35px no-repeat}
+#scrub:focus-visible{outline:none}
+#scrub:focus-visible::-webkit-slider-thumb{outline:2px solid #fff;outline-offset:-2px;border-radius:8px}
+html:not(.js) #scrub{display:none}
+
+/* ---------- 2. real robots, one screen ---------- */
+.real{max-width:100rem;padding-top:var(--sec);padding-bottom:var(--sec);display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"v head" "v facts" "v seq";grid-template-rows:auto 1fr auto;gap:1.5rem clamp(2rem,5vw,5rem)}
+.real h2{grid-area:head}
+.one{grid-area:v;width:min(520px,max(260px,calc(min(83svh,900px) * 9/16)))}
+.clip{position:relative;background:var(--stage);aspect-ratio:9/16}
+.clip video{width:100%;height:100%;object-fit:cover}
+.clip .btn{position:absolute;right:.8rem;bottom:.8rem;background:var(--stage);color:#fff;border-color:rgb(255 255 255/.7)}
+figcaption{margin-top:.6rem;color:var(--muted);font-size:.9375rem;line-height:1.45}
+.measures{grid-area:facts;list-style:none;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;align-content:center;gap:1.5rem 2rem}
+.measures .n{display:block;font:400 clamp(2.4rem,4.4vw,4.4rem)/1.05 Gloock,serif;color:var(--stage);letter-spacing:-.02em;white-space:nowrap}
+.measures .n small{display:block;font:600 .9375rem/1.2 Hanken,sans-serif;letter-spacing:0;color:var(--muted);height:1.2em}
+.dim{display:block;position:relative;height:17px;margin:.4rem 0 .5rem;color:var(--accent);background:linear-gradient(currentColor,currentColor) 0 0/1px 100% no-repeat,linear-gradient(currentColor,currentColor) 100% 0/1px 100% no-repeat,linear-gradient(currentColor,currentColor) 0 50%/100% 1px no-repeat}
+.dim::before,.dim::after{content:"";position:absolute;top:4px;border:4.5px solid transparent}
+.dim::before{left:1px;border-left:0;border-right:11px solid currentColor}
+.dim::after{right:1px;border-right:0;border-left:11px solid currentColor}
+.measures p{line-height:1.4;max-width:13em}
+.seq{grid-area:seq;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.seq .shot{aspect-ratio:4/5;overflow:hidden;background:var(--stage)}
+.seq img{width:165%;height:auto;max-width:none;margin:-26% 0 0 -24%}
+.seq p{position:relative;margin-top:1.7rem;font:400 1.0625rem/1.3 Gloock,serif;padding-right:.6rem;text-wrap:balance}
+.seq p::before{content:"";position:absolute;left:0;right:-3px;top:-.9rem;height:1px;background:var(--accent)}
+.seq p::after{content:"";position:absolute;left:0;top:calc(-.9rem - 7px);width:1px;height:15px;background:var(--accent)}
+
+/* ---------- 3. core ---------- */
+.core .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:1.5rem clamp(2rem,5vw,5rem);align-items:center;padding-top:calc(var(--sec)*.7);padding-bottom:calc(var(--sec)*.4);border-top:1px solid #cdd4df}
+.lede{font-size:clamp(1.0625rem,1.45vw,1.25rem);line-height:1.5;max-width:30em}
+.eq{margin-top:1rem;font:italic 400 clamp(1.05rem,1.8vw,1.55rem)/1.3 "STIX Two Math","Cambria Math",Cambria,Georgia,serif;color:var(--stage)}
+.row{display:flex;flex-wrap:wrap;align-items:flex-start;row-gap:.8rem;white-space:nowrap}
+.row+.row{margin-top:.9rem}
+.grp{display:inline-flex;flex-direction:column;align-items:center}
+.grp em{display:block;width:100%;text-align:center;position:relative;margin-top:.3rem;padding-top:.6rem;font:600 .8125rem/1.3 Hanken,sans-serif;color:var(--accent)}
+.grp em::before{content:"";position:absolute;left:2px;right:2px;top:0;height:6px;border:1px solid currentColor;border-top:0}
+.eq i.op{font-style:normal;margin:0 .3em}
+.eq sub{font-size:.62em;line-height:0;vertical-align:-.25em}
+.eq sup{font-style:normal;font-size:.62em;line-height:0;vertical-align:.7em}
+.eq .up{font-style:normal}
+.dot{position:relative;display:inline-block}
+.dot::after{content:"";position:absolute;left:58%;top:-.02em;width:.13em;height:.13em;border-radius:50%;background:currentColor}
+.int{font-style:normal;font-size:1.2em;line-height:.8;vertical-align:-.08em;margin-right:.08em}
+
+.toy{background:var(--stage);color:var(--porcelain);padding:1.5rem 0 1.1rem}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem clamp(2rem,5vw,4rem)}
+#ff{display:flex;align-items:center;gap:.9rem;font:400 clamp(1.4rem,2.2vw,1.9rem)/1 Gloock,serif;color:inherit;background:none;border:0;cursor:pointer;min-height:52px}
+#ff .tr{position:relative;width:76px;height:42px;border-radius:99px;border:2px solid var(--porcelain);transition:background-color .2s}
+#ff .tr::after{content:"";position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:50%;background:var(--porcelain);transition:transform .25s var(--out),background-color .2s}
+#ff[aria-checked=true] .tr{background:var(--porcelain)}
+#ff[aria-checked=true] .tr::after{transform:translateX(34px);background:var(--stage)}
+#ff .st{font:600 1rem Hanken,sans-serif;width:2em;text-align:left;color:var(--soft)}
+.speed{flex:1;min-width:15rem;max-width:30rem;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:1rem;font-weight:600}
+.speed output{font:400 1.45rem/1.2 Gloock,serif;font-variant-numeric:tabular-nums}
+.speed input{grid-column:1/-1;width:100%;height:36px;accent-color:var(--porcelain);cursor:pointer}
+#toypause{margin-left:auto}
+#rig{width:100%;height:clamp(230px,38svh,380px);margin-top:.5rem;fill:none;stroke:var(--pale);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#rig .o{fill:var(--stage)}
+#rig .full{fill:var(--pale)}
+#rig .dash{stroke-width:1.2;stroke-dasharray:14 5 3 5}
+#rig .gold{stroke:var(--gold);stroke-width:2.5}
+#rig .goldf{fill:var(--gold);stroke:none}
+#rig text{stroke:none;fill:var(--pale);font:600 20px Hanken,sans-serif}
+#rig text.gv{font:400 36px Gloock,serif;fill:#fff}
+.tracehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.3rem 2rem;border-top:1px solid rgb(201 215 240/.3);padding-top:.6rem;font-size:.9375rem}
+.tracehead h3{font-size:1.2rem}
+#steady{font-variant-numeric:tabular-nums}
+#trace{width:100%;height:130px;margin-top:.3rem;fill:none}
+#trace text{fill:var(--soft);font:500 13px Hanken,sans-serif}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem 2rem;margin-top:.6rem;font-size:.875rem;color:var(--soft)}
+.cap strong{color:var(--porcelain);font-weight:600}
+
+/* ---------- 4. what went wrong ---------- */
+.wrong{padding-top:var(--sec);padding-bottom:var(--sec)}
+.wrong h2{color:var(--stage);font-size:clamp(2.8rem,6vw,6.4rem);line-height:.98}
+.wrong ul{list-style:none;margin-top:clamp(1.2rem,2vw,2rem)}
+.wrong li{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:.4rem clamp(2rem,5vw,5rem);align-items:baseline;border-top:2px solid var(--stage);padding:.8rem 0 1rem}
+.wrong h3{font-size:clamp(1.45rem,2.4vw,2.2rem);line-height:1.18}
+.wrong li p{font-size:1.125rem;line-height:1.45;color:var(--muted)}
+.limit{border-top:2px solid var(--stage);padding-top:.8rem;font-size:1.125rem;font-weight:600}
+
+/* ---------- 5. team, onward ---------- */
+footer{background:var(--stage);color:var(--porcelain);padding-top:var(--sec);padding-bottom:1.5rem}
+footer h2{color:#fff;font-size:clamp(2rem,3vw,2.8rem)}
+.team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2rem 2rem;margin-top:1.2rem}
+.team div{border-top:1px solid rgb(201 215 240/.35);padding-top:.7rem}
+.team dt{font:400 1.25rem/1.3 Gloock,serif}
+.team dd{color:var(--soft);margin-top:.2rem;font-size:.9375rem;line-height:1.45}
+.onward{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.5rem 3rem;margin-top:2rem}
+.next{text-decoration:none}
+.next span{display:block;color:var(--soft)}
+.next b{display:block;font:400 clamp(2rem,4.4vw,4rem)/1.15 Gloock,serif;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em;text-decoration-color:rgb(241 233 225/.4)}
+.next:hover b{text-decoration-color:currentColor;text-decoration-thickness:3px}
+.onward .links{margin:0}
+.end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;border-top:1px solid rgb(201 215 240/.3);margin-top:1.8rem;padding-top:1rem;font-weight:600}
+.end a{padding:.35rem 0}
+
+@media (max-width:999px){
+  .real{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "v" "facts" "seq";grid-template-rows:none;row-gap:2rem}
+  .one{width:min(520px,100%);justify-self:center}
+  .one .clip{max-height:80svh}
+  .core .two{grid-template-columns:1fr}
+  .team{grid-template-columns:1fr 1fr}
+}
+@media (max-width:899px){
+  .hero{height:auto}
+  .words{position:static;width:auto;padding:4.2rem 1.25rem 0;order:-1}
+  h1{font-size:clamp(2.4rem,9.4vw,4.2rem)}
+  .view{flex:none;height:clamp(250px,78vw,max(300px,48svh));margin-top:.5rem}
+  .shade,.legend{display:none}
+  .draw text{font-size:38px;paint-order:stroke;stroke:var(--stage);stroke-width:12px}
+  .draw text.big{font-size:50px}
+  .draw text[x="190"]{transform:translateY(14px)}
+  #botLab text.big{transform:translateY(12px)}
+  #botLab text:not(.big){transform:translateY(34px)}
+  .draw .opt{display:none}
+  .dock{grid-template-columns:auto minmax(0,1fr);padding:.7rem 1.25rem .8rem;row-gap:.3rem}
+  #step{min-height:0}
+  .time{grid-column:1/-1}
+  .facts{font-size:.875rem}
+  .wrong li{grid-template-columns:1fr}
+}
+@media (max-width:699px){
+  .time{height:3.2rem;margin:0 -10px}
+  .hero nav{gap:1rem}
+  .hero nav a.me{font-size:1.1rem}
+  #botLab text:not(.big){display:none}
+  #rig text{font-size:24px}
+  #rig text.gv{font-size:40px}
+  #glab{display:none}
+  #rig{height:auto}
+  .stages button{display:none}
+  .measures{grid-template-columns:1fr;gap:1.6rem}
+  .measures p{max-width:none}
+  .seq{grid-template-columns:1fr 1fr;row-gap:1.5rem}
+  .row .br{flex-basis:100%;height:0}
+  #toypause{margin-left:0}
+  .team{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+
+</head>
+<body>
+
+
+<a class="skip" href="#real">Skip to the real robots</a>
+<main>
+<header class="hero" id="top">
+  <nav aria-label="Main"><a class="me" href="../../">Nathan Jimenez</a><a href="../../#work">Work</a><a href="../../#about">About</a><a href="#contact">Contact</a></nav>
+  <div class="view">
+    <svg id="dwg" class="draw" viewBox="50 30 940 770" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Schematic side view. A UR7e arm places a charged pack on a moving TurtleBot3 and lifts out the dead pack while the robot keeps driving.">
+        <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#04183a" stroke="none"></rect><line x1="1" y1="0" x2="1" y2="8" stroke="#c9d7f0" stroke-width="2"></line></pattern></defs>
+
+        <!-- pedestal and base, behind the table -->
+        <g>
+          <path class="o" d="M776 562h90v320h-90z"></path>
+          <ellipse class="o" cx="821" cy="562" rx="62" ry="9"></ellipse>
+          <path class="o" d="M785 558l10-50h52l10 50z"></path>
+          <path class="t" d="M806 508l-6 50M836 508l6 50"></path>
+          <path class="t" d="M798 600h46v66h-46z"></path>
+          <path class="w" d="M806 608h13v14h-13zM826 624h11v16h-11zM808 644h18v12h-18z"></path>
+          <line class="dash" x1="821" y1="430" x2="821" y2="590"></line>
+        </g>
+        <!-- rack -->
+        <g>
+          <path class="o" d="M70 362h242v12H70z"></path>
+          <path d="M84 374v320M100 374v320"></path>
+          <path class="t" d="M80 362v-12M190 362v-12M300 362v-12"></path>
+          <text x="190" y="404" text-anchor="middle">Rack</text>
+        </g>
+
+        <!-- arm -->
+        <g id="upper" transform="translate(821 500) rotate(-108.58)">
+          <path class="o" d="M20-25L390-21V21L20 25z"></path>
+          <path class="t" d="M62-24V24M348-22V22"></path>
+          <line class="dash" x1="-14" y1="0" x2="424" y2="0"></line>
+        </g>
+        <g id="fore" transform="translate(690.34 111.38) rotate(151.94)">
+          <path class="o" d="M16-21L366-16V16L16 21z"></path>
+          <path class="t" d="M58-20V20M330-17V17"></path>
+          <line class="dash" x1="-12" y1="0" x2="396" y2="0"></line>
+        </g>
+        <g id="jS" transform="translate(821 500)"><circle class="o" r="37"></circle><circle r="26" class="t"></circle><circle class="w" r="5"></circle></g>
+        <g id="jE" transform="translate(690.34 111.38)"><circle class="o" r="33"></circle><circle r="23" class="t"></circle><circle class="w" r="4.5"></circle></g>
+
+        <!-- tracking centerline -->
+        <g id="track" opacity="1" transform="translate(355 0)"><line id="trackL" class="hid" x1="0" x2="0" y2="690" y1="480.11"></line></g>
+
+        <!-- TurtleBot with tray -->
+        <g id="bot" transform="translate(295 0)">
+          <path style="fill:#04183a;stroke:none" d="M-64 496h128v66h24v96h-184v-96h32z"></path>
+          <path class="o" d="M-96 646h190v12H-96zM-92 604h184v12H-92zM-88 562h176v12H-88z"></path>
+          <path class="t" d="M-80 574v72M-40 574v30M40 574v30M80 574v72M-64 496v66M64 496v66M-10 616v30M30 616v30"></path>
+          <path class="o t" d="M-32 618h52v26h-52zM-62 582h42v20h-42zM16 580h48v22H16z"></path>
+          <path class="o" d="M-30 530h62v32h-62z"></path><path class="t" d="M-30 541h62"></path>
+          <circle class="o hv" cx="-44" cy="656" r="34"></circle><circle cx="-44" cy="656" r="15" class="t"></circle><circle class="w" cx="-44" cy="656" r="3"></circle>
+          <circle class="o" cx="70" cy="678" r="12"></circle><path d="M70 658v8"></path>
+          <path d="M-88 540h-32"></path><path class="o" d="M-150 524h36v32h-36z"></path><path class="w" d="M-144 530h11v10h-11zM-131 540h11v10h-11z"></path>
+          <path class="o" d="M-128 482h256v14h-256z"></path>
+          <path class="t" d="M-114 482v-9h6v9M-12 482v-9h6v9M6 482v-9h6v9M108 482v-9h6v9"></path>
+          <g id="botFront" opacity="0"><path class="full" d="M14 440h92v42H14z"></path><path class="t" style="stroke:#04183a" d="M28 448h14M78 448h14"></path></g>
+          <g id="botRear" opacity="1"><path class="dead" d="M-106 440h92v42h-92z"></path></g>
+        </g>
+        <!-- packs in the rack -->
+        <g id="rackDead" opacity="0"><path class="dead" d="M89 320h92v42H89z"></path></g>
+        <g id="rackFull" opacity="0"><path class="full" d="M199 320h92v42h-92z"></path></g>
+
+        <!-- wrist, camera, Hand-E. origin at wrist point, gripping point 150 below -->
+        <g id="tool" transform="translate(355 290.11)">
+          <path class="o" d="M-31-6h62v46h-62z"></path><path class="t" d="M-31 26h62"></path>
+          <circle class="o" r="28"></circle><circle r="17" class="t"></circle><circle class="w" r="4"></circle>
+          <path class="o" d="M-35 40h70v14h-70z"></path>
+          <path class="o" d="M35 42h88v10H35zM90 52h36v24H90z"></path><path class="t" d="M95 76v7h26v-7"></path>
+          <path class="hid" d="M100 84L44 196M118 84l26 112"></path>
+          <path class="o" d="M-31 54h62l-4 20q-12 14-8 26l10 12v10h-58v-10l10-12q4-12-8-26z"></path>
+          <path class="t" d="M-29 108h58"></path>
+          <g id="held" opacity="1"><path id="heldP" d="M-46 129h92v42h-92z" class="full"></path></g>
+          <path class="o" d="M-15 122h11v32h-11zM4 122h11v32H4z"></path>
+          <line class="dash" x1="0" y1="-44" x2="0" y2="190"></line>
+        </g>
+
+        <!-- table, in front of the pedestal -->
+        <g>
+          <path class="o" d="M-3000 690h7000v18h-7000z"></path>
+          <path class="hv" d="M-3000 690h7000"></path>
+        </g>
+
+        <!-- labels -->
+        <g class="opt"><path id="urLead" class="t" d="M930 58L771.67 305.69"></path><text x="978" y="48" text-anchor="end">UR7e arm</text></g>
+        <g id="camLab" class="opt" transform="translate(355 290.11)"><text x="134" y="70">Wrist camera</text></g>
+        <g id="botLab" transform="translate(295 0)">
+          <path class="t" d="M-128 718v34M128 718v34M-128 736h256"></path>
+          <path class="w" d="M128 736l-18-6v12zM-128 736l18-6v12z"></path>
+          <path style="fill:#04183a;stroke:none" d="M-92 718h184v36h-184z"></path>
+          <text class="big" x="0" y="747" text-anchor="middle">3.5 cm/s</text>
+          <text x="0" y="782" text-anchor="middle">TurtleBot3, never stops</text>
+        </g>
+      </svg>
+    <div class="shade"></div>
+    <div class="legend"><span><i class="c"></i>Charged</span><span><i class="d"></i>Dead</span><span>Schematic, not to scale</span></div>
+  </div>
+  <div class="words">
+    <h1>Battery swap on a moving robot</h1>
+    <p class="line">A UR7e arm puts a charged pack on a driving TurtleBot3 and pulls out the dead one. The TurtleBot never stops. It stays on its route instead of stopping to charge.</p>
+    <ul class="facts">
+      <li>EECS C106A, Fall 2026</li>
+      <li>Team of 4</li>
+      <li>ROS 2, MoveIt, MuJoCo</li>
+      <li><b>My part</b>software architecture, MuJoCo sim, moving-swap visual servoing, website</li>
+    </ul>
+    <div class="links">
+      <a class="primary" href="https://www.youtube.com/watch?v=TeL2dlZTN6s&amp;t=2363s">Watch the live demo</a>
+      <a href="https://github.com/NathanJim17/106a-final-proj">Read the code</a>
+      <a href="https://nathanjim17.github.io/106a-final-proj/">Full project site</a>
+    </div>
+  </div>
+  <div class="dock">
+    <button type="button" id="play" class="needjs" data-on="1" aria-label="Pause the drawing"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ip" d="M7 4l14 8-14 8z"></path><path class="iq" d="M6 4h4.5v16H6zM13.500 4H18v16h-4.500z"></path></svg></button>
+    <div class="readout"><div id="step">Charged pack in</div><div id="clock">7.0 s of 16</div></div>
+    <div class="time">
+      <div class="secs" aria-hidden="true"></div>
+      <ol class="stages" aria-label="Stages of the swap"><li style="--a:0.00000;--w:0.03125" data-t="0" class="r1"><i></i><button type="button">Request</button></li><li style="--a:0.03125;--w:0.16875" data-t="0.5" class="r2"><i></i><button type="button">Arm picks up charged pack</button></li><li style="--a:0.20000;--w:0.15000" data-t="3.2" class="r1"><i></i><button type="button">Robot arrives</button></li><li style="--a:0.35000;--w:0.15625" data-t="5.6" class="r2 on"><i></i><button type="button">Charged pack in</button></li><li style="--a:0.50625;--w:0.16250" data-t="8.1" class="r1"><i></i><button type="button">Dead pack out</button></li><li style="--a:0.66875;--w:0.33125" data-t="10.7" class="r2"><i></i><button type="button">Dead pack to rack</button></li></ol>
+      <input type="range" id="scrub" min="0" max="16" step="0.01" value="7" aria-label="Scrub through the swap" aria-describedby="scrubhelp">
+      <span class="vh" id="scrubhelp">Schematic, not to scale. Arrow keys move through the swap. Page Up and Page Down jump between stages.</span>
+    </div>
+  </div>
+</header>
+
+<section class="real wrap" id="real">
+  <h2>On the real robots</h2>
+  <figure class="one">
+    <div class="clip"><video class="v" muted loop playsinline controls preload="none" poster="../../assets/moving_swap_closeup_poster.jpg" src="../../assets/moving_swap_closeup.mp4" aria-label="Lab footage of one full pass, the UR7e swapping both packs on the driving TurtleBot3"></video></div>
+    <figcaption>One full pass on the real robots. Charged pack in, dead pack out.</figcaption>
+  </figure>
+  <ul class="measures">
+    <li><span class="n"><small></small>3.5 cm/s</span><span class="dim" aria-hidden="true"></span><p>the TurtleBot's speed through the station</p></li>
+    <li><span class="n"><small>under</small>10 s</span><span class="dim" aria-hidden="true"></span><p>charged pack over the tray to dead pack lifted out</p></li>
+    <li><span class="n"><small></small>1 tag</span><span class="dim" aria-hidden="true"></span><p>one ArUco marker locates both battery slots</p></li>
+  </ul>
+  <ol class="seq">
+    <li><div class="shot"><img src="../../assets/seq_1_over_tray.jpg" width="540" height="960" loading="lazy" alt="The gripper holds the charged pack above the TurtleBot's tray"></div><p>Charged pack over the tray</p></li>
+    <li><div class="shot"><img src="../../assets/seq_2_going_in.jpg" width="540" height="960" loading="lazy" alt="The gripper lowers the charged pack into the tray"></div><p>Charged pack going in</p></li>
+    <li><div class="shot"><img src="../../assets/seq_3_grip_dead.jpg" width="540" height="960" loading="lazy" alt="The gripper closes on the dead pack"></div><p>Gripper on the dead pack</p></li>
+    <li><div class="shot"><img src="../../assets/seq_4_dead_out.jpg" width="540" height="960" loading="lazy" alt="The dead pack lifted clear of the tray"></div><p>Dead pack lifted out</p></li>
+  </ol>
+</section>
+
+<section class="core">
+  <div class="wrap two">
+    <h2>Keeping the gripper over a moving slot</h2>
+    <div>
+      <p class="lede">A PID controller corrects the gripper's position error. The TurtleBot's known speed is added as a feedforward, so the arm moves with the tray instead of chasing it.</p>
+      <div class="eq">
+        <p class="vh">V s equals V f f, the tray speed, plus a correction: K p times xi e, plus K d times the rate of change of xi e, plus K i times the integral of xi e. Then theta dot, the joint speeds, equals the pseudoinverse of J s of theta, times V s.</p>
+        <div aria-hidden="true">
+          <div class="row">
+            <span>V<sub>s</sub><i class="op">=</i></span>
+            <span class="grp"><span>V<sub>ff</sub></span><em>tray speed</em></span><span class="br"></span><span><i class="op">+</i></span>
+            <span class="grp"><span>K<sub>p</sub>&#8202;ξ<sub>e</sub><i class="op">+</i>K<sub>d</sub>&#8202;<span class="dot">ξ</span><sub>e</sub><i class="op">+</i>K<sub>i</sub><span class="int">∫</span>ξ<sub>e</sub></span><em>correction</em></span>
+          </div>
+          <div class="row">
+            <span class="grp"><span><span class="dot">θ</span></span><em>joint speeds</em></span><span><i class="op">=</i>J<sub>s</sub><span class="up">(</span>θ<span class="up">)</span><sup>+</sup>&#8202;V<sub>s</sub></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toy" id="toy">
+    <div class="wrap">
+      <div class="controls needjs">
+        <button type="button" id="ff" role="switch" aria-checked="false"><span class="tr" aria-hidden="true"></span>Feedforward<span class="st" aria-hidden="true">Off</span></button>
+        <label class="speed"><span>Tray speed</span><output id="vout">3.5 cm/s</output><input type="range" id="v" min="1" max="8" step="0.5" value="3.5"></label>
+        <button type="button" class="btn" id="toypause">Pause model</button>
+      </div>
+      <svg id="rig" viewBox="180 -14 640 362" role="img" aria-label="Toy model. A gripper follows a moving tray. The gap between the gripper and the slot is drawn as a dimension.">
+        <path d="M-600 246h2200"></path>
+        <path id="marks" d=""></path>
+        <g>
+          <path class="o" d="M500 190h200v16H500z"></path><path d="M548 190v-9h7v9M645 190v-9h7v9"></path>
+          <path d="M530 206v18M670 206v18"></path><circle class="o" cx="540" cy="232" r="14"></circle><circle class="o" cx="660" cy="232" r="14"></circle>
+        </g>
+        <path class="dash" d="M600 168V300"></path>
+        <g id="grip" transform="translate(477.5 0)">
+          <path class="o" d="M-26 0h52v46h-52z"></path><circle class="o" cx="0" cy="58" r="18"></circle><path class="o" d="M-24 78h48l-6 26H-18z"></path>
+          <path class="full" d="M-45 122h90v38h-90z"></path><path class="o" d="M-13 104h9v34h-9zM4 104h9v34H4z"></path>
+          <path class="dash" d="M0 162V300"></path>
+        </g>
+        <path id="dimline" class="gold" d="M477.5 286H600M477.5 276v20M600 276v20"></path><path id="heads" class="goldf" d="M478.5 286l13-6v12zM599 286l-13-6v12z"></path>
+        <text class="gv" id="gapv" x="538.8" y="325" text-anchor="middle">1.75 cm</text>
+        <text x="622" y="282">Slot on the tray</text>
+        <text id="glab" x="420" y="40" text-anchor="end">Gripper</text>
+      </svg>
+      <div class="tracehead"><h3>Gap over time</h3><p id="steady">Steady gap without feedforward, speed ÷ gain: 3.5 ÷ 2 = 1.75 cm</p></div>
+      <svg id="trace" class="needjs" role="img" aria-label="Trace of the gap between gripper and slot over the last eight seconds"></svg>
+      <div class="cap"><strong>Simplified one-axis model for illustration. Not lab data.</strong><span>Proportional only, gain 2 per second, delay 0.15 s</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrong wrap">
+  <h2>What went wrong</h2>
+  <ul>
+    <li><h3>The UR's trajectory controller accepted our short servoing trajectories but never moved the arm.</h3><p>We switched to the velocity controller while servoing, and back afterward.</p></li>
+    <li><h3>The TurtleBot doesn't drive perfectly straight.</h3><p>The wrist and slot offsets turn with its heading, read from the tag.</p></li>
+    <li><h3>We started at 5 cm/s.</h3><p>We slowed the pass to 3.5 cm/s so the arm could keep up.</p></li>
+  </ul>
+  <p class="limit">The packs are dummies, so no power is transferred yet.</p>
+</section>
+</main>
+
+<footer id="contact">
+  <div class="wrap">
+    <h2>Team</h2>
+    <dl class="team">
+      <div><dt>Nicole Chu</dt><dd>pick and place debugging, system bringup, comic</dd></div>
+      <div><dt>Nathan Jimenez</dt><dd>software architecture, MuJoCo sim, moving-swap visual servoing, website</dd></div>
+      <div><dt>Anit Padalkar</dt><dd>TurtleBot plate, charging station and battery CAD, pick and place debugging, comic</dd></div>
+      <div><dt>Aditya Pawar</dt><dd>pick and place debugging, integration testing, calibration</dd></div>
+    </dl>
+    <div class="onward">
+      <a class="next" href="../chess-robot/"><span>Next project</span><b>Chess-playing robot arm</b></a>
+      <div class="links"><a class="primary" href="https://nathanjim17.github.io/106a-final-proj/">Full project site</a></div>
+    </div>
+    <div class="end"><a href="../../">Back to home</a><a href="mailto:nathan1723@berkeley.edu">nathan1723@berkeley.edu</a></div>
+  </div>
+</footer>
+
+<script id="kin">
+/* Pose of the whole drawing at time t. Shared by the live loop and the baked static frame. */
+var LOOP=16, S={x:821,y:500}, L1=410, L2=380, DROP=150;
+function ease(u){u=u<0?0:u>1?1:u;return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2}
+function mix(a,b,u){return a+(b-a)*u}
+function botX(t){return -200+90*(t-1.5)}
+function grip(t){
+  var HOME={x:245,y:290}, SEAT=461, HI=320, r=botX(t), u;
+  function seg(a,b){return ease((t-a)/(b-a))}
+  if(t<.5) return {x:HOME.x,y:HOME.y};
+  if(t<1.5) return {x:245,y:mix(290,341,seg(.5,1.5))};
+  if(t<1.9) return {x:245,y:341};
+  if(t<3) return {x:245,y:mix(341,285,seg(1.9,3))};
+  if(t<5) return {x:mix(245,320,seg(3,5)),y:mix(285,HI,seg(3,5))};
+  if(t<6.4){u=seg(5,6.4);return {x:mix(320,r+60,u),y:HI}}
+  if(t<7.4) return {x:r+60,y:mix(HI,SEAT,seg(6.4,7.3))};
+  if(t<8.1) return {x:r+60,y:mix(SEAT,372,seg(7.5,8.1))};
+  if(t<8.8) return {x:r+60-120*seg(8.1,8.8),y:372};
+  if(t<9.7) return {x:r-60,y:mix(372,SEAT,seg(8.8,9.6))};
+  if(t<10.7) return {x:r-60,y:mix(SEAT,300,seg(9.8,10.7))};
+  var from={x:botX(10.7)-60,y:300};
+  if(t<13) {u=seg(10.7,13);return {x:mix(from.x,135,u),y:mix(300,285,u)}}
+  if(t<14) return {x:135,y:mix(285,341,seg(13,13.9))};
+  if(t<14.8) return {x:135,y:mix(341,290,seg(14,14.8))};
+  return {x:mix(135,HOME.x,seg(14.8,15.8)),y:290};
+}
+function ik(w){
+  var dx=w.x-S.x, dy=w.y-S.y, d=Math.min(Math.hypot(dx,dy),L1+L2-.01);
+  var a=Math.atan2(dy,dx), b=Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d));
+  var e1=a+b, e2=a-b; /* take the elbow-up solution */
+  var th=Math.sin(e1)<Math.sin(e2)?e1:e2;
+  return {x:S.x+L1*Math.cos(th), y:S.y+L1*Math.sin(th)};
+}
+function f(n){return Math.round(n*100)/100}
+function deg(a,b){return f(Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI)}
+function pose(t){
+  var g=grip(t), w={x:g.x,y:g.y-DROP}, e=ik(w), r=botX(t);
+  var held = t>=1.6&&t<7.4 ? 1 : t>=9.7&&t<14 ? 2 : 0;
+  var tracking = Math.max(0,Math.min(1,(t-5.6)/.4))*Math.max(0,Math.min(1,(10.4-t)/.4));
+  var restock = Math.max(0,Math.min(1,(t-15)/.8));
+  var step = t<.5?'Request':t<3.2?'Arm picks up charged pack':t<5.6?'Robot arrives':t<8.1?'Charged pack in':t<10.7?'Dead pack out':'Dead pack to rack';
+  var mid={x:(S.x+e.x)/2,y:(S.y+e.y)/2};
+  return {step:step, attrs:{
+    upper:{transform:'translate('+S.x+' '+S.y+') rotate('+deg(S,e)+')'},
+    fore:{transform:'translate('+f(e.x)+' '+f(e.y)+') rotate('+deg(e,w)+')'},
+    jS:{transform:'translate('+S.x+' '+S.y+')'},
+    jE:{transform:'translate('+f(e.x)+' '+f(e.y)+')'},
+    tool:{transform:'translate('+f(w.x)+' '+f(w.y)+')'},
+    bot:{transform:'translate('+f(r)+' 0)'},
+    botLab:{transform:'translate('+f(r)+' 0)'},
+    camLab:{transform:'translate('+f(w.x)+' '+f(w.y)+')'},
+    track:{opacity:f(tracking), transform:'translate('+f(g.x)+' 0)'},
+    trackL:{y1:f(g.y+40)},
+    urLead:{d:'M930 58L'+f(mid.x+16)+' '+f(mid.y)},
+    held:{opacity:held?1:0},
+    heldP:{'class':held===2?'dead':'full'},
+    botFront:{opacity:t>=7.4?1:0},
+    botRear:{opacity:t<9.7?1:0},
+    rackFull:{opacity:f(t<1.6?1:restock)},
+    rackDead:{opacity:f(t>=14?1-restock:0)}
+  }};
+}
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'), narrow=matchMedia('(max-width: 899px)');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* one animation at a time: the one you last used, else the one nearest the middle of the screen */
+const anims=[]; let touched=null, current=null, queued=false;
+function add(el,set){const a={el,set};anims.push(a);return a}
+function arbitrate(){
+  queued=false;
+  let best=null, score=1e9; const H=innerHeight;
+  if(!document.hidden) for(const a of anims){
+    const r=a.el.getBoundingClientRect(), vis=Math.min(r.bottom,H)-Math.max(r.top,0);
+    if(vis<Math.min(r.height,H)*.3){if(a===touched)touched=null;continue}
+    if(!a.wants()) continue;
+    const s=a===touched?-1:Math.abs((r.top+r.bottom)/2-H/2);
+    if(s<score){score=s;best=a}
+  }
+  current=best;
+  for(const a of anims) a.set(a===best);
+}
+function queue(){if(!queued){queued=true;requestAnimationFrame(arbitrate)}}
+addEventListener('scroll',queue,{passive:true}); addEventListener('resize',queue); document.addEventListener('visibilitychange',arbitrate);
+
+/* ---- the swap ---- */
+{
+  const dwg=$('dwg'), view=dwg.parentNode, words=document.querySelector('.words'), scrub=$('scrub'), play=$('play'), step=$('step'), clock=$('clock');
+  const segs=[...document.querySelectorAll('.stages li')], starts=segs.map(s=>+s.dataset.t), nodes={};
+  let t=reduce.matches?8:4.6, playing=!reduce.matches, raf=0, last=null, stage=-1, a;
+  function draw(){
+    const k=Math.min(t,LOOP-.001), p=pose(k);
+    for(const id in p.attrs){const n=nodes[id]||(nodes[id]=$(id));for(const q in p.attrs[id])n.setAttribute(q,p.attrs[id][q])}
+    /* the robot fades at the two ends of its loop, so its return is never seen */
+    $('bot').style.opacity=$('botLab').style.opacity=clamp(Math.min(k/.6,(LOOP-k)/.6),0,1);
+    let i=starts.length-1; while(i&&k<starts[i]) i--;
+    if(i!==stage){stage=i;segs.forEach((s,j)=>{s.classList.toggle('on',j===i);s.querySelector('button').setAttribute('aria-current',j===i?'step':'false')});step.textContent=p.step}
+    if(Math.abs(scrub.value-t)>.004) scrub.value=t;
+    const txt=t.toFixed(1)+' s of '+LOOP; if(clock.textContent!==txt){clock.textContent=txt;scrub.setAttribute('aria-valuetext',t.toFixed(1)+' seconds, '+p.step)}
+  }
+  function frame(now){ if(last!==null)t=(t+Math.min(now-last,60)/1000)%LOOP; last=now; draw(); raf=requestAnimationFrame(frame) }
+  function ui(){play.dataset.on=playing?1:0;play.setAttribute('aria-label',playing?'Pause the drawing':'Play the drawing')}
+  a=add($('top'),on=>{
+    if(on&&!raf){last=null;raf=requestAnimationFrame(frame)}
+    if(!on&&raf){cancelAnimationFrame(raf);raf=0}
+  });
+  a.wants=()=>playing;
+  function seek(v){playing=false;t=clamp(v,0,LOOP);ui();arbitrate();draw()}
+  scrub.addEventListener('input',()=>seek(+scrub.value));
+  scrub.addEventListener('pointerdown',()=>{playing=false;ui();arbitrate()});
+  scrub.addEventListener('keydown',e=>{
+    const d=e.shiftKey?1:.1; let v=null;
+    if(e.key==='ArrowRight'||e.key==='ArrowUp') v=t+d;
+    else if(e.key==='ArrowLeft'||e.key==='ArrowDown') v=t-d;
+    else if(e.key==='PageUp') v=starts.find(s=>s>t+.02)??LOOP;
+    else if(e.key==='PageDown') v=[...starts].reverse().find(s=>s<t-.05)??0;
+    else if(e.key==='Home') v=0; else if(e.key==='End') v=LOOP;
+    else if(e.key===' '){e.preventDefault();play.click();return}
+    if(v!==null){e.preventDefault();seek(Math.round(v*100)/100)}
+  });
+  segs.forEach(s=>s.querySelector('button').onclick=()=>seek(+s.dataset.t+.01));
+  play.onclick=()=>{playing=!playing;if(playing){touched=a;if(t>=LOOP)t=0}ui();arbitrate()};
+  /* frame the drawing beside the words, the table running edge to edge */
+  function fit(){
+    if(narrow.matches){dwg.setAttribute('viewBox','50 30 940 805');return}
+    const r=view.getBoundingClientRect(), left=words.getBoundingClientRect().right-r.left+8, W=r.width, H=r.height;
+    if(!W||!H) return;
+    const s=Math.min((W-left-24)/910,(H-82)/765), x=left+(W-24-left-910*s)/2;
+    dwg.setAttribute('viewBox',[70-x/s,800-(H-18)/s,W/s,H/s].join(' '));
+    view.style.setProperty('--left',left+'px');
+  }
+  new ResizeObserver(fit).observe(view); document.fonts.ready.then(fit); narrow.addEventListener('change',fit);
+  ui(); fit(); draw();
+}
+
+/* ---- footage. the file is fetched only once the clip is played ---- */
+document.querySelectorAll('video.v').forEach(v=>{
+  const b=document.createElement('button'); b.type='button'; b.className='btn'; v.parentNode.appendChild(b);
+  v.removeAttribute('controls'); v.muted=true;
+  let want=!reduce.matches, a;
+  const ui=()=>{b.textContent=want?'Pause clip':'Play clip'};
+  a=add(v.parentNode,on=>{if(on&&want){if(v.paused)v.play().catch(()=>{})}else if(!v.paused)v.pause()});
+  a.wants=()=>want;
+  b.onclick=()=>{want=!(want&&current===a);if(want)touched=a;ui();arbitrate()};
+  ui();
+});
+
+/* ---- toy model. slot moves at v. gripper speed = feedforward + K * (gap sensed DELAY ago) ---- */
+{
+  const K=2, DELAY=.15, DT=1/240, N=Math.round(DELAY/DT), CM=70, SPAN=8;
+  const grip=$('grip'), trace=$('trace'), sw=$('ff'), vin=$('v'), pause=$('toypause');
+  let v=3.5, ff=false, e=0, buf=new Float64Array(N), bi=0, acc=0, last=null, raf=0, playing=!reduce.matches, steps=0, travel=0, hist=[[0,0]], a;
+  function tick(){
+    const seen=buf[bi]; buf[bi]=e; bi=(bi+1)%N;              /* the gap as it was DELAY seconds ago */
+    const speed=(ff?v:0)+K*seen;                              /* gripper speed command, cm/s */
+    e+=(v-speed)*DT; travel+=v*DT; steps++;
+    if(steps%12===0){const now=steps*DT;hist.push([now,e]);while(hist[0][0]<now-SPAN-.1)hist.shift()}
+  }
+  const solve=()=>{for(let i=0;i<6/DT;i++)tick()};
+  const phone=matchMedia('(max-width: 699px)'), rig=$('rig'), frameRig=()=>rig.setAttribute('viewBox',phone.matches?'270 -14 530 344':'180 -14 640 344');
+  phone.addEventListener('change',frameRig); frameRig();
+  function render(){
+    const gx=600-e*CM, g=gx.toFixed(2);
+    grip.setAttribute('transform','translate('+g+' 0)');
+    /* floor marks 1 cm apart. the view rides with the tray, so the floor slides back */
+    let d=''; const off=(travel*CM)%CM; for(let x=-600-off;x<1600;x+=CM)d+='M'+x.toFixed(1)+' 246l-9 12'; $('marks').setAttribute('d',d);
+    $('dimline').setAttribute('d','M'+g+' 286H600M'+g+' 276v20M600 276v20');
+    $('heads').setAttribute('d',600-gx>28?'M'+(gx+1).toFixed(2)+' 286l13-6v12zM599 286l-13-6v12z':'');
+    $('gapv').setAttribute('x',(gx+600)/2); $('gapv').textContent=Math.abs(e).toFixed(2)+' cm';
+    $('glab').setAttribute('x',gx-56);
+    drawTrace();
+  }
+  function drawTrace(){
+    const W=trace.clientWidth, H=130; if(!W) return;
+    const L=46, R=8, T=8, B=22, max=4.5, now=steps*DT;
+    const X=tt=>L+(W-L-R)*(1-(now-tt)/SPAN), Y=c=>H-B-(H-T-B)*c/max;
+    let g='';
+    for(const c of [0,2,4]) g+='<path d="M'+L+' '+Y(c)+'H'+(W-R)+'" stroke="rgb(201 215 240 / .25)"/><text x="0" y="'+(Y(c)+4)+'">'+c+' cm</text>';
+    g+='<path d="M'+L+' '+Y(ff?0:v/K)+'H'+(W-R)+'" stroke="#c9d7f0" stroke-dasharray="5 6"/>';
+    let p=''; for(const [tt,c] of hist) if(tt>=now-SPAN) p+=(p?'L':'M')+X(tt).toFixed(1)+' '+Y(c).toFixed(1);
+    p+=(p?'L':'M')+X(now).toFixed(1)+' '+Y(e).toFixed(1);
+    g+='<path d="'+p+'" stroke="#fdb515" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+X(now)+'" cy="'+Y(e)+'" r="4.5" fill="#fdb515"/>';
+    g+='<text x="'+L+'" y="'+(H-3)+'">8 s ago</text><text x="'+(W-R)+'" y="'+(H-3)+'" text-anchor="end">now</text>';
+    trace.setAttribute('viewBox','0 0 '+W+' '+H); trace.innerHTML=g;
+  }
+  function label(){
+    $('vout').textContent=v.toFixed(1)+' cm/s'; vin.setAttribute('aria-valuetext',v.toFixed(1)+' centimetres per second');
+    sw.setAttribute('aria-checked',ff); sw.querySelector('.st').textContent=ff?'On':'Off';
+    $('steady').textContent=ff?'Steady gap with feedforward: 0 cm':'Steady gap without feedforward, speed ÷ gain: '+v+' ÷ '+K+' = '+(v/K).toFixed(2)+' cm';
+    pause.textContent=playing?'Pause model':'Run model';
+  }
+  function frame(now){
+    if(last!==null){acc+=Math.min(now-last,60)/1000; while(acc>=DT){tick();acc-=DT}}
+    last=now; render(); raf=requestAnimationFrame(frame);
+  }
+  a=add($('toy'),on=>{
+    if(on&&!raf){last=null;raf=requestAnimationFrame(frame)}
+    if(!on&&raf){cancelAnimationFrame(raf);raf=0}
+  });
+  a.wants=()=>playing;
+  /* paused or motion reduced, a change is solved ahead and shown as a still */
+  function changed(){label(); if(playing) touched=a; else solve(); arbitrate(); render()}
+  sw.onclick=()=>{ff=!ff;changed()};
+  vin.oninput=()=>{v=+vin.value;changed()};
+  pause.onclick=()=>{playing=!playing;if(playing)touched=a;label();arbitrate()};
+  new ResizeObserver(render).observe(trace);
+  if(reduce.matches) solve();
+  label(); render();
+}
+arbitrate();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CrateScanner, Nathan Jimenez</title>
+<meta name="description" content="Walk around a machine with an iPad and get the size of the crate it needs.">
+<meta property="og:title" content="CrateScanner, Nathan Jimenez">
+<meta property="og:description" content="Walk around a machine with an iPad and get the size of the crate it needs.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f4f5f7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23dcbd8b' d='M1 2h14v12H1z'/%3E%3Cpath fill='none' stroke='%2304183a' stroke-width='1.5' d='M2 3h12v10H2zM2 13L14 3'/%3E%3C/svg%3E">
+<link rel="preload" href="../../fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Gloock;src:url(../../fonts/gloock.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Hanken;src:url(../../fonts/hanken.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
+
+<style>
+:root{--stage:#04183a;--porcelain:#f3efe6;--soft:#c3cee0;--page:#f4f5f7;--ink:#0d1a30;--muted:#4b586e;--accent:#0b3270;--rule:#cdd4df;--gold:#fdb515;--goldline:#b97d00;--pad:clamp(1.25rem,5vw,5rem)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--page);color:var(--ink);font:400 1.0625rem/1.6 Hanken,system-ui,sans-serif;overflow-x:hidden}
+h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;text-wrap:balance}
+p,li,figcaption{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+::selection{background:var(--gold);color:var(--stage)}
+svg,img{display:block;max-width:100%}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html:not(.js) .jsonly{display:none!important}
+.skip{position:absolute;left:-999px;top:0;z-index:20;background:#fff;padding:.6rem 1rem}
+.skip:focus{left:8px;top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1280px;margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
+
+/* ---------- opening ---------- */
+.open{display:grid;grid-template-columns:minmax(21rem,34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"nav nav" "words stage";height:clamp(620px,100vh,900px);height:clamp(620px,100svh,900px);background:linear-gradient(#f4f5f7 55%,#e9ebef)}
+nav{grid-area:nav;display:flex;align-items:baseline;gap:clamp(.9rem,2.4vw,2rem);padding:1rem var(--pad) 0;position:relative;z-index:2}
+nav a{padding:.6rem 0;text-decoration:none;font-weight:500}
+nav a.me{white-space:nowrap;margin-right:auto;font:400 1.2rem/1.4 Gloock,serif}
+nav a:hover{text-decoration:underline}
+.words{grid-area:words;align-self:center;padding:0 0 3rem var(--pad);position:relative;z-index:1}
+h1{font-size:clamp(3rem,5.2vw,5rem);line-height:1;letter-spacing:-.015em;color:var(--stage)}
+.line{font-size:clamp(1.15rem,1.65vw,1.4rem);line-height:1.42;margin-top:1.1rem;max-width:18em}
+.facts{list-style:none;color:var(--muted);margin-top:1.1rem;font-size:.9375rem;line-height:1.7}
+.code{margin-top:1.1rem;font-weight:600}
+.code a{display:inline-block;padding:.6rem 0;color:var(--accent)}
+.stage{grid-area:stage;display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 clamp(.5rem,2vw,2rem) .9rem 0}
+.view{position:relative;flex:1;min-height:0}
+.view img,.view canvas{position:absolute;inset:0;width:100%;height:100%}
+.view img{object-fit:contain}
+html.js .view img{visibility:hidden}
+html.nogl .view img{visibility:visible}
+html.nogl .open,html:not(.js) .open{background:#eef0f3}
+.view canvas{touch-action:pan-y;cursor:grab;opacity:0}
+.view canvas:active{cursor:grabbing}
+.view canvas:focus-visible{outline-offset:-4px}
+.view.gl canvas{opacity:1}
+html.nogl .view canvas,html.nogl .stage .steps,html.nogl .hint,html.nogl .tag{display:none}
+.tag{position:absolute;left:0;top:0;pointer-events:none;font:700 .875rem/1 Hanken,sans-serif;font-variant-numeric:tabular-nums;color:var(--stage);background:#fff;border:1px solid var(--stage);border-radius:3px;padding:.3rem .45rem;white-space:nowrap;opacity:0}
+.under{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem 1.5rem;margin-top:.4rem}
+.steps{display:flex;border:1.5px solid var(--stage);border-radius:99px;padding:3px;background:#fff}
+.steps button{border:0;background:transparent;border-radius:99px;min-height:44px;padding:0 1.35rem;font-weight:600;font-size:1rem;color:var(--stage);transition:background-color .18s,color .18s,transform .12s ease-out}
+.steps button:active{transform:scale(.97)}
+.steps button[aria-pressed=true]{background:var(--stage);color:#fff}
+.cap{color:var(--muted);font-size:.875rem;line-height:1.45}
+.hint{color:var(--muted);font-size:.875rem}
+
+/* ---------- the box ---------- */
+h2{font-size:clamp(2.2rem,3.8vw,3.5rem);line-height:1.06;letter-spacing:-.012em;color:var(--accent)}
+.box{background:#fff;border-block:1px solid var(--rule)}
+.box>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-areas:"text draw" "ctl draw" "end draw";grid-template-rows:auto auto 1fr;column-gap:clamp(2rem,5vw,5rem);padding-top:3.25rem;padding-bottom:2.75rem}
+.intro{grid-area:text}
+.intro p{margin-top:1rem;max-width:31em}
+.ctl{grid-area:ctl;margin-top:1.1rem}
+.ctl label{display:flex;justify-content:space-between;font-weight:600;font-size:.9375rem}
+output{font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--stage) var(--v,33.3%),var(--rule) var(--v,33.3%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:var(--stage);border:4px solid #fff;box-shadow:0 0 0 1.5px var(--stage)}
+input[type=range]::-moz-range-track{height:4px;background:var(--rule)}
+input[type=range]::-moz-range-progress{height:4px;background:var(--stage)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--stage)}
+table{width:100%;border-collapse:collapse;margin-top:.6rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.55rem 0 .55rem .75rem;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child{text-align:left;padding-left:0;white-space:normal}
+thead th{font-size:.8125rem;font-weight:500;color:var(--muted);padding-block:.25rem}
+tbody th{font-weight:600;font-size:.9375rem;line-height:1.3}
+tbody th i{display:inline-block;width:14px;height:14px;margin-right:.5rem;vertical-align:-2px;border:3px solid var(--goldline)}
+tbody tr+tr th i{border:2px dashed var(--accent)}
+.extra{display:flex;align-items:center;gap:.8rem;margin-top:.8rem}
+.extra b{font:400 3.25rem/1 Gloock,serif;color:var(--stage);font-variant-numeric:tabular-nums;min-width:3.4em}
+.extra span{color:var(--muted);font-size:.9375rem;line-height:1.35;max-width:14em}
+.end2{grid-area:end;margin-top:1.1rem}
+.end2 .fix{font:400 clamp(1.3rem,1.9vw,1.6rem)/1.35 Gloock,serif;color:var(--stage);max-width:24em}
+.end2 .cap{margin-top:.8rem}
+.draw{grid-area:draw;align-self:center;width:100%;max-width:36rem;justify-self:end}
+.draw svg{width:100%;height:auto;overflow:visible;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:grab;font-family:Hanken,sans-serif}
+.draw svg:active{cursor:grabbing}
+.draw text{font-size:2.1px;font-weight:700;fill:var(--stage);text-anchor:middle;font-variant-numeric:tabular-nums}
+.draw .ipadt{font-size:1.8px;font-weight:500;fill:var(--muted)}
+.draw .crate{fill:url(#ply);stroke:#8d6a3d;stroke-width:.25}
+.draw .inner{fill:#fff;stroke:#8d6a3d;stroke-width:.2}
+.draw .ibox{fill:none;stroke:var(--goldline);stroke-width:.65}
+.draw .mbox{fill:none;stroke:var(--accent);stroke-width:.4;stroke-dasharray:1.4 .8}
+.draw .body{fill:#d5dae1;stroke:#343f52;stroke-width:.25;stroke-linejoin:round}
+.draw .part{fill:#b4bdc9;stroke:#343f52;stroke-width:.22;stroke-linejoin:round}
+.draw .fine{fill:none;stroke:#343f52;stroke-width:.16}
+.draw .dim{fill:none;stroke:var(--stage);stroke-width:.17}
+
+/* ---------- flow ---------- */
+.flow{padding-top:3.25rem;padding-bottom:3rem}
+.flow ol{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:1.6rem}
+.flow li{position:relative;text-align:center}
+.flow li svg{width:100%;max-width:13rem;height:auto;margin:0 auto}
+.flow li p{font:400 1.2rem/1.3 Gloock,serif;max-width:11em;margin:.6rem auto 0;color:var(--stage)}
+.flow li+li::before{content:"";position:absolute;left:-1.1rem;top:4.2rem;width:2.2rem;height:1.5px;background:var(--stage)}
+.flow li+li::after{content:"";position:absolute;left:calc(1.1rem - 8px);top:calc(4.2rem - 3.25px);width:8px;height:8px;border-top:1.5px solid var(--stage);border-right:1.5px solid var(--stage);transform:rotate(45deg)}
+.real{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);column-gap:clamp(2rem,4vw,4rem);align-items:start;margin-top:2.25rem;border-top:1px solid var(--rule);padding-top:1.75rem}
+.real .a{grid-column:1;grid-row:1}
+.real .b{grid-column:1;grid-row:2;margin-top:1.25rem}
+.pair{grid-column:2;grid-row:1/span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem 1rem}
+.pair img{width:100%;height:auto;background:#0d0e12;border-radius:3px}
+.pair figcaption{font-size:.9375rem;line-height:1.45;margin-top:.6rem}
+.pair>.cap{grid-column:1/-1}
+.real{grid-template-rows:auto 1fr}
+
+/* ---------- trust ---------- */
+.trust{background:#fff;border-top:1px solid var(--rule)}
+.trust>div{padding-top:3.25rem;padding-bottom:3.25rem}
+.big{font:400 clamp(2.5rem,7.4vw,6.4rem)/1.08 Gloock,serif;color:var(--stage);margin-top:1.2rem;letter-spacing:-.015em;width:fit-content;max-width:100%}
+.big svg{width:100%;height:18px;margin-top:.4rem;color:var(--goldline);overflow:visible}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem clamp(2rem,5vw,5rem);margin-top:1.8rem}
+
+/* ---------- footer ---------- */
+footer{background:var(--stage);color:var(--porcelain);padding:2.5rem var(--pad) 1.25rem}
+footer>div{max-width:calc(1280px - 2*var(--pad));margin:0 auto}
+.next p{color:var(--soft)}
+.next a{display:inline-flex;align-items:center;gap:.4em;font:400 clamp(2rem,5vw,4.25rem)/1.1 Gloock,serif;text-decoration:none;margin-top:.35rem}
+.next a:hover{text-decoration:underline}
+.next svg{width:.7em;height:.7em;flex:none;fill:none;stroke:var(--gold);stroke-width:2;transition:transform .2s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.next a:hover svg{transform:translateX(.18em)}}
+.end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 2rem;margin-top:1.5rem}
+.end a{display:inline-block;padding:.6rem 0}
+
+/* ---------- narrower ---------- */
+@media (max-width:899px){
+  .open{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"nav" "title" "line" "stage" "facts" "code";height:auto}
+  .words{display:contents}
+  .words h1{grid-area:title;margin:.9rem var(--pad) 0}
+  .words .line{grid-area:line;margin:.5rem var(--pad) 0}
+  .words .facts{grid-area:facts;margin:1.1rem var(--pad) 0}
+  .words .code{grid-area:code;margin:.4rem var(--pad) 1.5rem}
+  .stage{padding:0 0 .25rem}
+  .view{flex:none;height:clamp(300px,82vw,560px);height:clamp(300px,min(82vw,100svh - 370px),560px)}
+  .under{padding:0 var(--pad);text-align:center}
+  .hint{display:none}
+  .box>div{grid-template-columns:minmax(0,1fr);grid-template-areas:"text" "draw" "ctl" "end";grid-template-rows:none}
+  .draw{justify-self:center;margin-top:1.25rem;max-width:32rem}
+  .ctl,.end2,.intro{width:100%;max-width:34rem;justify-self:center}
+  .real{display:block}
+  .pair{margin-top:1.5rem}
+  .real .b{margin-top:1.5rem}
+  .two{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:699px){
+  .flow ol{grid-template-columns:minmax(0,1fr);gap:1.75rem;max-width:30rem;margin-inline:auto}
+  .flow li{display:grid;grid-template-columns:8.5rem minmax(0,1fr);align-items:center;gap:1.25rem;text-align:left}
+  .flow li p{margin:0}
+  .flow li+li::before{left:4.25rem;top:-1.6rem;width:1.5px;height:1.4rem}
+  .flow li+li::after{left:calc(4.25rem - 3.25px);top:-.7rem;transform:rotate(135deg)}
+}
+@media (max-width:599px){
+  .draw text{font-size:2.9px}
+  .draw .ipadt{font-size:2.5px}
+  .steps button{padding:0 1.15rem}
+  .extra b{font-size:2.7rem}
+  tbody th{font-size:.875rem}
+  table{font-size:.875rem}
+  th,td{padding-left:.5rem}
+  tbody th i{margin-right:.35rem;width:12px;height:12px}
+  .pair{grid-template-columns:minmax(0,1fr)}
+  .pair figure+figure{margin-top:.75rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+.ic .s,.ic .t,.ic .w,.ic .g,.ic .y,.ic .pl{stroke-linejoin:round;stroke-linecap:round}
+.ic .s{fill:none;stroke:#04183a;stroke-width:1.3}.ic .t{fill:none;stroke:#04183a;stroke-width:.55}.ic .w{fill:#fff;stroke:#04183a;stroke-width:1.3}.ic .g{fill:#d5dae1;stroke:#04183a;stroke-width:.7}
+.ic .dash{fill:none;stroke:#04183a;stroke-width:.9;stroke-dasharray:3 2.5}.ic .y{fill:none;stroke:#b97d00;stroke-width:1.5}
+.ic .p1{fill:#e9cf9f}.ic .p2{fill:#d9b87e}.ic .p3{fill:#c9a468}.ic .pl{stroke:#6f4f27;stroke-width:1}.ic path.pl:not(.p1):not(.p2):not(.p3){fill:none}
+.ic text{font:700 9px Hanken,sans-serif;fill:#04183a;text-anchor:middle}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+
+</head>
+<body>
+
+
+<a class="skip" href="#box">Skip to the box that was too big</a>
+<main>
+<div class="open">
+  <nav aria-label="Main"><a class="me" href="../../">Nathan Jimenez</a><a href="../../#work">Work</a><a href="../../#about">About</a><a href="#contact">Contact</a></nav>
+  <header class="words">
+    <h1>CrateScanner</h1>
+    <p class="line">Walk around a machine with an iPad and get the size of the crate it needs.</p>
+    <ul class="facts">
+      <li>ENGIN 170, Summer 2026</li>
+      <li>Built together as a class project for a real client</li>
+      <li>Swift, ARKit, Python</li>
+    </ul>
+    <p class="code"><a href="https://github.com/NathanJim17/E170_Client_Project">Code, first version of the app</a></p>
+  </header>
+  <div class="stage">
+    <div class="view" id="view">
+      <img src="still.jpg" width="1400" height="1050" alt="Drawing of a grey motor and pump inside an open plywood crate, 46 by 21 inches">
+      <canvas class="jsonly" tabindex="0" role="img" aria-label="Drawing of a motor and pump on a base. Arrow keys turn it."></canvas>
+    </div>
+    <div class="under">
+      <div class="steps jsonly" role="group" aria-label="Stage">
+        <button type="button" data-p="1" aria-pressed="false">Scan</button>
+        <button type="button" data-p="2" aria-pressed="false">Measure</button>
+        <button type="button" data-p="3" aria-pressed="true">Crate</button>
+      </div>
+      <p class="cap">Drawn for illustration. Not a real scan.</p>
+      <p class="hint jsonly" aria-hidden="true">Drag to turn</p>
+    </div>
+    <p class="sr" id="said" aria-live="polite"></p>
+  </div>
+</div>
+
+<section class="box" id="box" aria-labelledby="h-box">
+  <div class="wrap">
+    <div class="intro">
+      <h2 id="h-box">The box that was too big</h2>
+      <p>A crate has to stand upright, so we kept the box level with the floor. But its sides followed whichever way the iPad was facing when the scan began. Turn the machine and the crate grows, even though the machine hasn’t changed.</p>
+    </div>
+    <div class="draw">
+<svg id="top" viewBox="-33 -31 66 68" role="group" aria-label="Top view of the machine turned 30 degrees. The box lined up with the iPad is 42.75 × 33.75 in. The box lined up with the machine is 42 × 17 in.">
+<defs><pattern id="ply" width="24" height="6" patternUnits="userSpaceOnUse"><rect width="24" height="6" fill="#e6ca98"></rect><path d="M0 .8C6 .2 12 1.6 24 .8M0 2.3C8 3 15 1.7 24 2.3M0 3.9C5 3.4 17 4.6 24 3.9M0 5.2C9 5.6 14 4.8 24 5.2" fill="none" stroke="#b98d55" stroke-width=".18"></path></pattern></defs>
+<rect id="crate" class="crate" x="-23.937" y="-19.861" width="46.641" height="37.856"></rect><rect id="inner" class="inner" x="-21.937" y="-17.861" width="42.641" height="33.856"></rect>
+<g id="mach" transform="rotate(30) translate(-1 -0.5)"><path class="body" d="M-20 -8L20 -8L20 -4.5L22 -4.5L22 4.5L20 4.5L20 8L12.646 8L12.266 8.296L11.854 8.545L11.414 8.742L10.954 8.884L10.481 8.971L10 9L10 9L9.519 8.971L9.046 8.884L8.586 8.742L8.146 8.545L7.734 8.296L7.354 8L-20 8Z"></path><rect class="part" x="-20" y="-6.6" width="4" height="13.2" rx="0.8"></rect><rect class="part" x="-16" y="-6" width="13" height="12" rx="0.6"></rect><path class="fine" d="M-15 -4.6H-4M-15 -3H-4M-15 -1.4H-4M-15 1.4H-4M-15 3H-4M-15 4.6H-4"></path><rect class="body" x="-12.2" y="-2.8" width="5.4" height="5.6" rx="0.3"></rect><rect class="body" x="-3" y="-3.4" width="5" height="6.8" rx="0.3"></rect><rect class="part" x="2" y="-3.8" width="5" height="7.6" rx="0.3"></rect><rect class="body" x="13" y="-2.8" width="7.8" height="5.6" rx="0"></rect><rect class="part" x="20.6" y="-4.5" width="1.4" height="9" rx="0.2"></rect><rect class="part" x="7" y="-7.6" width="6" height="15.2" rx="1.2"></rect><circle class="part" cx="10" cy="5" r="4"></circle><circle class="body" cx="10" cy="5" r="1.8"></circle><circle class="body" cx="12.772" cy="6.148" r="0.35"></circle><circle class="body" cx="11.148" cy="7.772" r="0.35"></circle><circle class="body" cx="8.852" cy="7.772" r="0.35"></circle><circle class="body" cx="7.228" cy="6.148" r="0.35"></circle><circle class="body" cx="7.228" cy="3.852" r="0.35"></circle><circle class="body" cx="8.852" cy="2.228" r="0.35"></circle><circle class="body" cx="11.148" cy="2.228" r="0.35"></circle><circle class="body" cx="12.772" cy="3.852" r="0.35"></circle><circle class="part" cx="-18.6" cy="-6.8" r="0.6"></circle><circle class="part" cx="18.6" cy="-6.8" r="0.6"></circle><circle class="part" cx="-18.6" cy="6.8" r="0.6"></circle><circle class="part" cx="18.6" cy="6.8" r="0.6"></circle></g>
+<rect id="ibox" class="ibox" x="-21.937" y="-17.861" width="42.641" height="33.856"></rect>
+<g id="mbox" transform="rotate(30)"><rect class="mbox" x="-21" y="-8.5" width="42" height="17" rx="0"></rect></g>
+<path id="dimx" class="dim" d="M-21.937 -20.361V-23.261M20.704 -20.361V-23.261M-21.937 -22.261H20.704m-1.2 -.55l1.2 .55-1.2 .55M-20.737 -22.811l-1.2 .55 1.2 .55"></path><path id="dimy" class="dim" d="M23.204 -17.861H26.104M23.204 15.995H26.104M25.104 -17.861V15.995m-.55 -1.2l.55 1.2.55-1.2M24.554 -16.661l.55 -1.2.55 1.2"></path><text id="tx" x="-0.616" y="-23.061">42.75 in</text><text id="ty" transform="translate(25.904 -0.933) rotate(-90)" y="1.4">33.75 in</text>
+<g id="facing" transform="translate(0 20.195)" aria-hidden="true"><rect x="-3.2" y="0" width="6.4" height="4" rx=".6" fill="none" stroke="#4b586e" stroke-width=".3"></rect><path d="M0 3.1V1M-.9 1.9L0 1l.9.9" fill="none" stroke="#4b586e" stroke-width=".3"></path><text class="ipadt" y="7.2">iPad facing when the scan began</text></g>
+</svg>
+    </div>
+    <div class="ctl">
+      <div class="jsonly">
+        <label for="turn"><span>Turn the machine</span><output id="deg" for="turn">30°</output></label>
+        <input type="range" id="turn" min="0" max="90" step="1" value="30">
+      </div>
+      <table><thead><tr><th scope="col"><span class="sr">Box</span></th><th scope="col">Length × width</th><th scope="col">Crate</th></tr></thead>
+      <tbody><tr><th scope="row"><i></i>Lined up with the iPad</th><td id="a-box">42.75 × 33.75 in</td><td id="a-crate">46.75 × 37.75 in</td></tr>
+      <tr><th scope="row"><i></i>Lined up with the machine</th><td id="m-box">42 × 17 in</td><td id="m-crate">46 × 21 in</td></tr></tbody></table>
+      <p class="extra"><b id="extra">+102%</b> <span>more floor area in the box lined up with the iPad</span></p>
+    </div>
+    <div class="end2">
+      <p class="fix">The fix is to turn the box to match the object before writing down the size.</p>
+      <p class="cap">Drawn for illustration, computed live from this outline.</p>
+    </div>
+  </div>
+</section>
+
+<section class="flow wrap" aria-labelledby="h-flow">
+  <h2 id="h-flow">From iPad to size</h2>
+  <ol>
+    <li><svg class="ic" viewBox="0 0 160 112" role="img" aria-label="An iPad with a grid of depth dots, color swatches and its path"><g transform="translate(80 56) scale(0.937) translate(-71.5 -58.5)"><rect class="w" x="40" y="14" width="80" height="62" rx="8"></rect><circle cx="52" cy="28" r="0.8" fill="#04183a"></circle><circle cx="52" cy="37.5" r="0.933" fill="#04183a"></circle><circle cx="52" cy="47" r="1.1" fill="#04183a"></circle><circle cx="52" cy="56.5" r="0.933" fill="#04183a"></circle><circle cx="52" cy="66" r="0.8" fill="#04183a"></circle><circle cx="61.3" cy="28" r="0.835" fill="#04183a"></circle><circle cx="61.3" cy="37.5" r="1.364" fill="#04183a"></circle><circle cx="61.3" cy="47" r="1.6" fill="#04183a"></circle><circle cx="61.3" cy="56.5" r="1.364" fill="#04183a"></circle><circle cx="61.3" cy="66" r="0.835" fill="#04183a"></circle><circle cx="70.6" cy="28" r="1.062" fill="#04183a"></circle><circle cx="70.6" cy="37.5" r="1.717" fill="#04183a"></circle><circle cx="70.6" cy="47" r="2.1" fill="#04183a"></circle><circle cx="70.6" cy="56.5" r="1.717" fill="#04183a"></circle><circle cx="70.6" cy="66" r="1.062" fill="#04183a"></circle><circle cx="79.9" cy="28" r="1.145" fill="#04183a"></circle><circle cx="79.9" cy="37.5" r="1.873" fill="#04183a"></circle><circle cx="79.9" cy="47" r="2.6" fill="#04183a"></circle><circle cx="79.9" cy="56.5" r="1.873" fill="#04183a"></circle><circle cx="79.9" cy="66" r="1.145" fill="#04183a"></circle><circle cx="89.2" cy="28" r="1.062" fill="#04183a"></circle><circle cx="89.2" cy="37.5" r="1.717" fill="#04183a"></circle><circle cx="89.2" cy="47" r="2.1" fill="#04183a"></circle><circle cx="89.2" cy="56.5" r="1.717" fill="#04183a"></circle><circle cx="89.2" cy="66" r="1.062" fill="#04183a"></circle><circle cx="98.5" cy="28" r="0.835" fill="#04183a"></circle><circle cx="98.5" cy="37.5" r="1.364" fill="#04183a"></circle><circle cx="98.5" cy="47" r="1.6" fill="#04183a"></circle><circle cx="98.5" cy="56.5" r="1.364" fill="#04183a"></circle><circle cx="98.5" cy="66" r="0.835" fill="#04183a"></circle><circle cx="107.8" cy="28" r="0.8" fill="#04183a"></circle><circle cx="107.8" cy="37.5" r="0.933" fill="#04183a"></circle><circle cx="107.8" cy="47" r="1.1" fill="#04183a"></circle><circle cx="107.8" cy="56.5" r="0.933" fill="#04183a"></circle><circle cx="107.8" cy="66" r="0.8" fill="#04183a"></circle><rect x="60" y="84" width="13" height="9" fill="#c98b5a"></rect><rect x="74" y="84" width="13" height="9" fill="#8b959f"></rect><rect x="88" y="84" width="13" height="9" fill="#e0a020"></rect><rect class="t" x="60" y="84" width="41" height="9"></rect><path class="dash" d="M14 80C22 114 138 114 146 80"></path><path class="s" d="M141 85l5-5 3 6"></path><circle cx="14" cy="80" r="2.6" fill="#04183a"></circle></g></svg><p>iPad records depth, color and its own position</p></li>
+    <li><svg class="ic" viewBox="0 0 160 112" role="img" aria-label="The machine drawn as a triangle mesh"><g transform="translate(80 56) scale(1) translate(-77 -43.025)"><path class="w" d="M53.098 22.9L132.77 68.9L100.902 87.3L21.23 41.3Z" style="stroke-width:.55"></path><path class="t" d="M53.098,22.9L29.197,45.9M53.098,22.9L21.23,41.3M61.065,27.5L37.164,50.5M61.065,27.5L29.197,45.9M69.032,32.1L45.132,55.1M69.032,32.1L37.164,50.5M77,36.7L53.099,59.7M77,36.7L45.132,55.1M84.967,41.3L61.066,64.3M84.967,41.3L53.099,59.7M92.934,45.9L69.033,68.9M92.934,45.9L61.066,64.3M100.901,50.5L77,73.5M100.901,50.5L69.033,68.9M108.868,55.1L84.968,78.1M108.868,55.1L77,73.5M116.836,59.7L92.935,82.7M116.836,59.7L84.968,78.1M124.803,64.3L100.902,87.3M124.803,64.3L92.935,82.7M37.164,32.1L116.836,78.1"></path><path class="w" d="M21.23 48.2L100.902 94.2L100.902 87.3L21.23 41.3Z" style="stroke-width:.55"></path><path class="t" d="M21.23,48.2L29.197,45.9M21.23,48.2L21.23,41.3M29.197,52.8L37.164,50.5M29.197,52.8L29.197,45.9M37.164,57.4L45.132,55.1M37.164,57.4L37.164,50.5M45.132,62L53.099,59.7M45.132,62L45.132,55.1M53.099,66.6L61.066,64.3M53.099,66.6L53.099,59.7M61.066,71.2L69.033,68.9M61.066,71.2L61.066,64.3M69.033,75.8L77,73.5M69.033,75.8L69.033,68.9M77,80.4L84.968,78.1M77,80.4L77,73.5M84.968,85L92.935,82.7M84.968,85L84.968,78.1M92.935,89.6L100.902,87.3M92.935,89.6L92.935,82.7M21.23,44.75L100.902,90.75"></path><path class="w" d="M132.77 75.8L100.902 94.2L100.902 87.3L132.77 68.9Z" style="stroke-width:.55"></path><path class="t" d="M132.77,75.8L124.803,73.5M132.77,75.8L132.77,68.9M124.803,80.4L116.836,78.1M124.803,80.4L124.803,73.5M116.836,85L108.869,82.7M116.836,85L116.836,78.1M108.869,89.6L100.902,87.3M108.869,89.6L108.869,82.7M132.77,72.35L100.902,90.75"></path><path class="w" d="M51.107 -8.15L82.975 10.25L59.074 24.05L27.205 5.65Z" style="stroke-width:.55"></path><path class="t" d="M51.107,-8.15L35.172,10.25M51.107,-8.15L27.205,5.65M59.074,-3.55L43.139,14.85M59.074,-3.55L35.172,10.25M67.041,1.05L51.107,19.45M67.041,1.05L43.139,14.85M75.008,5.65L59.074,24.05M75.008,5.65L51.107,19.45M39.156,-1.25L71.024,17.15"></path><path class="w" d="M27.205 40.15L59.074 58.55L59.074 24.05L27.205 5.65Z" style="stroke-width:.55"></path><path class="t" d="M27.205,40.15L35.172,10.25M27.205,40.15L27.205,5.65M35.172,44.75L43.139,14.85M35.172,44.75L35.172,10.25M43.139,49.35L51.107,19.45M43.139,49.35L43.139,14.85M51.107,53.95L59.074,24.05M51.107,53.95L51.107,19.45M27.205,22.9L59.074,41.3"></path><path class="w" d="M82.975 44.75L59.074 58.55L59.074 24.05L82.975 10.25Z" style="stroke-width:.55"></path><path class="t" d="M82.975,44.75L75.008,14.85M82.975,44.75L82.975,10.25M75.008,49.35L67.041,19.45M75.008,49.35L75.008,14.85M67.041,53.95L59.074,24.05M67.041,53.95L67.041,19.45M82.975,27.5L59.074,41.3"></path><path class="w" d="M77 20.6L96.918 32.1L84.967 39L65.049 27.5Z" style="stroke-width:.55"></path><path class="t" d="M77,20.6L71.688,31.333M77,20.6L65.049,27.5M83.639,24.433L78.328,35.167M83.639,24.433L71.688,31.333M90.279,28.267L84.967,39M90.279,28.267L78.328,35.167M71.025,24.05L90.942,35.55"></path><path class="w" d="M65.049 45.9L84.967 57.4L84.967 39L65.049 27.5Z" style="stroke-width:.55"></path><path class="t" d="M65.049,45.9L71.688,31.333M65.049,45.9L65.049,27.5M71.688,49.733L78.328,35.167M71.688,49.733L71.688,31.333M78.328,53.567L84.967,39M78.328,53.567L78.328,35.167M65.049,36.7L84.967,48.2"></path><path class="w" d="M96.918 50.5L84.967 57.4L84.967 39L96.918 32.1Z" style="stroke-width:.55"></path><path class="t" d="M96.918,50.5L90.942,35.55M96.918,50.5L96.918,32.1M90.942,53.95L84.967,39M90.942,53.95L90.942,35.55M96.918,41.3L84.967,48.2"></path><path class="w" d="M106.877 14.85L118.828 21.75L86.959 40.15L75.008 33.25Z" style="stroke-width:.55"></path><path class="t" d="M106.877,14.85L80.983,36.7M106.877,14.85L75.008,33.25M112.852,18.3L86.959,40.15M112.852,18.3L80.983,36.7M90.942,24.05L102.894,30.95"></path><path class="w" d="M75.008 72.35L86.959 79.25L86.959 40.15L75.008 33.25Z" style="stroke-width:.55"></path><path class="t" d="M75.008,72.35L80.983,36.7M75.008,72.35L75.008,33.25M80.983,75.8L86.959,40.15M80.983,75.8L80.983,36.7M75.008,52.8L86.959,59.7"></path><path class="w" d="M118.828 60.85L86.959 79.25L86.959 40.15L118.828 21.75Z" style="stroke-width:.55"></path><path class="t" d="M118.828,60.85L110.861,26.35M118.828,60.85L118.828,21.75M110.861,65.45L102.894,30.95M110.861,65.45L110.861,26.35M102.894,70.05L94.926,35.55M102.894,70.05L102.894,30.95M94.926,74.65L86.959,40.15M94.926,74.65L94.926,35.55M118.828,41.3L86.959,59.7"></path><path class="w" d="M108.869 39L126.795 49.35L114.844 56.25L96.918 45.9Z" style="stroke-width:.55"></path><path class="t" d="M108.869,39L105.881,51.075M108.869,39L96.918,45.9M117.832,44.175L114.844,56.25M117.832,44.175L105.881,51.075M102.894,42.45L120.82,52.8"></path><path class="w" d="M96.918 59.7L114.844 70.05L114.844 56.25L96.918 45.9Z" style="stroke-width:.55"></path><path class="t" d="M96.918,59.7L105.881,51.075M96.918,59.7L96.918,45.9M105.881,64.875L114.844,56.25M105.881,64.875L105.881,51.075M96.918,52.8L114.844,63.15"></path><path class="w" d="M126.795 63.15L114.844 70.05L114.844 56.25L126.795 49.35Z" style="stroke-width:.55"></path><path class="t" d="M126.795,63.15L120.82,52.8M126.795,63.15L126.795,49.35M120.82,66.6L114.844,56.25M120.82,66.6L120.82,52.8M126.795,56.25L114.844,63.15"></path><path class="w" d="M86.959 13.7L96.918 19.45L86.959 25.2L77 19.45Z" style="stroke-width:.55"></path><path class="t" d="M86.959,13.7L81.98,22.325M86.959,13.7L77,19.45M91.939,16.575L86.959,25.2M91.939,16.575L81.98,22.325M81.98,16.575L91.939,22.325"></path><path class="w" d="M77 33.25L86.959 39L86.959 25.2L77 19.45Z" style="stroke-width:.55"></path><path class="t" d="M77,33.25L81.98,22.325M77,33.25L77,19.45M81.98,36.125L86.959,25.2M81.98,36.125L81.98,22.325M77,26.35L86.959,32.1"></path><path class="w" d="M96.918 33.25L86.959 39L86.959 25.2L96.918 19.45Z" style="stroke-width:.55"></path><path class="t" d="M96.918,33.25L91.939,22.325M96.918,33.25L96.918,19.45M91.939,36.125L86.959,25.2M91.939,36.125L91.939,22.325M96.918,26.35L86.959,32.1"></path></g></svg><p>The frames are lined up into one mesh</p></li>
+    <li><svg class="ic" viewBox="0 0 160 112" role="img" aria-label="The floor set aside below the machine and a box fitted around it"><g transform="translate(80 56) scale(0.799) translate(-77.645 -47.075)"><path class="dash" d="M57.901 32.35L146.752 83.65L97.39 112.15L8.539 60.85Z"></path><path class="g" d="M56.255 25.7L122.071 63.7L95.745 78.9L29.929 40.9Z"></path><path class="g" d="M29.929 46.6L95.745 84.6L95.745 78.9L29.929 40.9Z"></path><path class="g" d="M122.071 69.4L95.745 84.6L95.745 78.9L122.071 63.7Z"></path><path class="g" d="M54.61 0.05L80.936 15.25L61.191 26.65L34.865 11.45Z"></path><path class="g" d="M34.865 39.95L61.191 55.15L61.191 26.65L34.865 11.45Z"></path><path class="g" d="M80.936 43.75L61.191 55.15L61.191 26.65L80.936 15.25Z"></path><path class="g" d="M76 23.8L92.454 33.3L82.582 39L66.128 29.5Z"></path><path class="g" d="M66.128 44.7L82.582 54.2L82.582 39L66.128 29.5Z"></path><path class="g" d="M92.454 48.5L82.582 54.2L82.582 39L92.454 33.3Z"></path><path class="g" d="M100.681 19.05L110.553 24.75L84.227 39.95L74.355 34.25Z"></path><path class="g" d="M74.355 66.55L84.227 72.25L84.227 39.95L74.355 34.25Z"></path><path class="g" d="M110.553 57.05L84.227 72.25L84.227 39.95L110.553 24.75Z"></path><path class="g" d="M102.326 39L117.135 47.55L107.263 53.25L92.454 44.7Z"></path><path class="g" d="M92.454 56.1L107.263 64.65L107.263 53.25L92.454 44.7Z"></path><path class="g" d="M117.135 58.95L107.263 64.65L107.263 53.25L117.135 47.55Z"></path><path class="g" d="M84.227 18.1L92.454 22.85L84.227 27.6L76 22.85Z"></path><path class="g" d="M76 34.25L84.227 39L84.227 27.6L76 22.85Z"></path><path class="g" d="M92.454 34.25L84.227 39L84.227 27.6L92.454 22.85Z"></path><path class="y" d="M56.255 31.4L125.362 71.3L97.39 87.45L28.283 47.55Z" style="fill:none"></path><path class="y" d="M56.255 -18L125.362 21.9L97.39 38.05L28.283 -1.85Z" style="fill:none"></path><path class="y" d="M56.255,31.4L56.255,-18"></path><path class="y" d="M125.362,71.3L125.362,21.9"></path><path class="y" d="M97.39,87.45L97.39,38.05"></path><path class="y" d="M28.283,47.55L28.283,-1.85"></path></g></svg><p>Floor removed, box fitted</p></li>
+    <li><svg class="ic" viewBox="0 0 160 112" role="img" aria-label="A plywood crate with its two floor dimensions"><g transform="translate(80 56) scale(0.851) translate(-79.596 -42.275)"><path class="pl p1" d="M55.294 -18.8L126.999 22.6L94.264 41.5L22.56 0.1Z"></path><path class="pl p2" d="M22.56 54.1L94.264 95.5L94.264 41.5L22.56 0.1Z"></path><path class="pl p3" d="M126.999 76.6L94.264 95.5L94.264 41.5L126.999 22.6Z"></path><path class="pl" d="M27.236 51.4L89.588 87.4L89.588 44.2L27.236 8.2Z" style="fill:none"></path><path class="pl" d="M27.236,51.4L89.588,44.2"></path><path class="pl" d="M122.323 73.9L98.941 87.4L98.941 44.2L122.323 30.7Z" style="fill:none"></path><path class="t" d="M22.56,54.1L11.648,60.4M94.264,95.5L83.353,101.8M11.648,60.4L83.353,101.8"></path><circle cx="11.648" cy="60.4" r="1.4" fill="#04183a"></circle><circle cx="83.353" cy="101.8" r="1.4" fill="#04183a"></circle><text x="38.5" y="93.1">46 in</text><path class="t" d="M126.999,76.6L137.911,82.9M94.264,95.5L105.176,101.8M137.911,82.9L105.176,101.8"></path><circle cx="137.911" cy="82.9" r="1.4" fill="#04183a"></circle><circle cx="105.176" cy="101.8" r="1.4" fill="#04183a"></circle><text x="134.543" y="101.35">21 in</text></g></svg><p>Size and crate size</p></li>
+  </ol>
+  <div class="real">
+    <p class="a">The iPad only records. A computer with a graphics card does the heavy work. We also built better looking 3D versions of each scan, but only one mesh is allowed to give a measurement. The others are marked as rough or not for measuring.</p>
+    <div class="pair">
+      <figure>
+        <img src="media/koala_measured.jpg" width="720" height="865" loading="lazy" decoding="async" alt="Rough 3D scan of a toy koala on a near black background, with jagged edges and patchy surfaces. A red line across it is labelled 2.0 in.">
+        <figcaption>The scan we measure from. Rough, but real. 6.00&nbsp;×&nbsp;5.75&nbsp;×&nbsp;5.00&nbsp;in.</figcaption>
+      </figure>
+      <figure>
+        <img src="media/koala_generated.jpg" width="720" height="865" loading="lazy" decoding="async" alt="Smoother 3D model of a toy koala holding a small one to its front, with clear eyes, nose and ears, on a near black background.">
+        <figcaption>An AI-made version. Better looking, but parts of it are invented, so measuring is turned off.</figcaption>
+      </figure>
+      <p class="cap">The same toy koala, scanned in August 2026. The red line is our tape measure.</p>
+    </div>
+    <p class="b">The app watches its own movement. Stand still for two seconds and an arrow tells you to keep walking, because new angles are what make a scan work.</p>
+  </div>
+</section>
+
+<section class="trust" aria-labelledby="h-trust">
+  <div class="wrap">
+    <h2 id="h-trust">How far to trust the number</h2>
+    <div class="big"><p>Within 1 to 2 inches.</p><svg aria-hidden="true"><line x1="1" y1="9" x2="100%" y2="9" stroke="currentColor" stroke-width="2"></line><line x1="1" y1="0" x2="1" y2="18" stroke="currentColor" stroke-width="2"></line><svg x="100%" overflow="visible"><line x1="-1" y1="0" x2="-1" y2="18" stroke="currentColor" stroke-width="2"></line></svg></svg></div>
+    <div class="two">
+      <p>The client wanted a quarter of an inch. We rounded to that, but rounding isn’t accuracy, so our results page says when a size isn’t safe to quote.</p>
+      <p>Separating an object from what it sits on is still unsolved. A book once came out 33 inches wide because the scan measured the table under it.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <div>
+    <div class="next">
+      <p>Next project</p>
+      <a href="../battery-swap/">Battery swap<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15M11 4l6 6-6 6"></path></svg></a>
+    </div>
+    <p class="end"><a href="../../">Back to home</a><a href="mailto:nathan1723@berkeley.edu">nathan1723@berkeley.edu</a></p>
+  </div>
+</footer>
+
+<script id="geo">
+/* One machine, in inches. x runs along it, z across (positive is the front), y is up.
+   The top view in part 2 and the 3D drawing are both built from these numbers. */
+var CS=(function(){
+  var M={base:[-20,20,-8,8],suction:{x:22,r:4.5},disch:{x:10,z:5,r:4},H:26,pad:2};
+  /* the drawn outline: the base, the suction flange past its end, the discharge flange past its side */
+  var b=M.base, s=M.suction, d=M.disch, pts=[[b[0],b[2]],[b[1],b[2]],[b[1],-s.r],[s.x,-s.r],[s.x,s.r],[b[1],s.r],[b[1],b[3]]];
+  var from=Math.asin((b[3]-d.z)/d.r), arc=[from,Math.PI/2,Math.PI-from];
+  for(var i=1;i<12;i++)arc.push(from+(Math.PI-2*from)*i/12);
+  arc.sort(function(p,q){return p-q});
+  arc.forEach(function(a){pts.push([d.x+d.r*Math.cos(a),d.z+d.r*Math.sin(a)])});
+  pts.push([b[0],b[3]]);
+  function ext(list){
+    var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    list.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+    return {x0:x0,x1:x1,y0:y0,y1:y1,w:x1-x0,h:y1-y0};
+  }
+  var home=ext(pts), C=[(home.x0+home.x1)/2,(home.y0+home.y1)/2];
+  function turner(deg){
+    var a=deg*Math.PI/180,c=Math.cos(a),n=Math.sin(a);
+    return function(p){var x=p[0]-C[0],y=p[1]-C[1];return [x*c-y*n,x*n+y*c]};
+  }
+  var q=function(v){return Math.round(v*4)/4};
+  function size(e){
+    var w=q(e.w),h=q(e.h),l=Math.max(w,h),s=Math.min(w,h);
+    return {l:l,w:s,cl:l+2*M.pad,cw:s+2*M.pad,area:l*s};
+  }
+  /* everything part 2 shows at one angle */
+  function at(deg){
+    var ipad=ext(pts.map(turner(deg))), a=size(ipad), m=size(home);
+    return {ipad:ipad,home:home,a:a,m:m,extra:Math.round((a.area/m.area-1)*100)};
+  }
+  return {M:M,pts:pts,C:C,at:at};
+})();
+</script>
+<script id="top-js">
+(function(){
+  var svg=document.getElementById('top'), input=document.getElementById('turn');
+  var el=function(id){return document.getElementById(id)};
+  var n=function(v){return +v.toFixed(3)};
+  function draw(deg){
+    var r=CS.at(deg), e=r.ipad, p=CS.M.pad;
+    var set=function(id,o){var t=el(id);for(var k in o)t.setAttribute(k,o[k])};
+    set('mach',{transform:'rotate('+deg+') translate('+n(-CS.C[0])+' '+n(-CS.C[1])+')'});
+    set('mbox',{transform:'rotate('+deg+')'});
+    set('crate',{x:n(e.x0-p),y:n(e.y0-p),width:n(e.w+2*p),height:n(e.h+2*p)});
+    set('inner',{x:n(e.x0),y:n(e.y0),width:n(e.w),height:n(e.h)});
+    set('ibox',{x:n(e.x0),y:n(e.y0),width:n(e.w),height:n(e.h)});
+    var ty=e.y0-p-2.4, tx=e.x1+p+2.4;
+    set('dimx',{d:'M'+n(e.x0)+' '+n(e.y0-p-.5)+'V'+n(ty-1)+'M'+n(e.x1)+' '+n(e.y0-p-.5)+'V'+n(ty-1)+'M'+n(e.x0)+' '+n(ty)+'H'+n(e.x1)+'m-1.2 -.55l1.2 .55-1.2 .55M'+n(e.x0+1.2)+' '+n(ty-.55)+'l-1.2 .55 1.2 .55'});
+    set('dimy',{d:'M'+n(e.x1+p+.5)+' '+n(e.y0)+'H'+n(tx+1)+'M'+n(e.x1+p+.5)+' '+n(e.y1)+'H'+n(tx+1)+'M'+n(tx)+' '+n(e.y0)+'V'+n(e.y1)+'m-.55 -1.2l.55 1.2.55-1.2M'+n(tx-.55)+' '+n(e.y0+1.2)+'l.55 -1.2.55 1.2'});
+    var w=Math.round(e.w*4)/4, h=Math.round(e.h*4)/4;
+    set('tx',{x:n((e.x0+e.x1)/2),y:n(ty-.8)}); el('tx').textContent=w+' in';
+    set('ty',{transform:'translate('+n(tx+.8)+' '+n((e.y0+e.y1)/2)+') rotate(-90)',y:'1.4'}); el('ty').textContent=h+' in';
+    var f=function(s){return s.l+' × '+s.w+' in'}, c=function(s){return s.cl+' × '+s.cw+' in'};
+    el('a-box').textContent=f(r.a); el('a-crate').textContent=c(r.a);
+    el('m-box').textContent=f(r.m); el('m-crate').textContent=c(r.m);
+    el('extra').textContent=(r.extra>0?'+':'')+r.extra+'%';
+    el('deg').textContent=deg+'°';
+    set('facing',{transform:'translate(0 '+n(e.y1+p+2.2)+')'});
+    input.value=deg; input.style.setProperty('--v',deg/.9+'%');
+    input.setAttribute('aria-valuetext',deg+' degrees. Lined up with the iPad '+f(r.a)+', '+r.extra+' percent more floor area.');
+    svg.setAttribute('aria-label','Top view of the machine turned '+deg+' degrees. The box lined up with the iPad is '+f(r.a)+'. The box lined up with the machine is '+f(r.m)+'.');
+  }
+  var want=30, raf=0;
+  function ask(v){want=Math.max(0,Math.min(90,Math.round(v)));if(!raf)raf=requestAnimationFrame(function(){raf=0;draw(want)})}
+  input.addEventListener('input',function(){ask(+input.value)});
+  var drag=null;
+  function angle(e){var b=svg.getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)*180/Math.PI}
+  svg.addEventListener('pointerdown',function(e){if(e.button)return;drag={a:angle(e),x:e.clientX,v:want};svg.setPointerCapture(e.pointerId)});
+  svg.addEventListener('pointermove',function(e){
+    if(!drag)return;
+    if(e.pointerType==='touch'){ask(drag.v+(e.clientX-drag.x)*.45);return}
+    var a=angle(e), d=((a-drag.a+540)%360)-180; drag.a=a; drag.v=Math.max(0,Math.min(90,drag.v+d)); ask(drag.v);
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){svg.addEventListener(t,function(){drag=null})});
+  svg.addEventListener('keydown',function(e){
+    var k={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key], v;
+    if(k)v=want+k*(e.shiftKey?10:1); else if(e.key==='Home')v=0; else if(e.key==='End')v=90; else return;
+    e.preventDefault(); ask(v);
+  });
+  svg.setAttribute('tabindex','0');
+  draw(30);
+})();
+</script>
+<script>
+/* if the 3D drawing never starts, show the still */
+setTimeout(function(){if(!document.getElementById('view').classList.contains('gl'))document.documentElement.classList.add('nogl')},5000);
+</script>
+<script type="module">
+const root=document.documentElement, view=document.getElementById('view'), canvas=view.querySelector('canvas');
+const said=document.getElementById('said'), buttons=[...document.querySelectorAll('.steps button')];
+const fail=e=>{if(e)console.error(e);root.classList.add('nogl');view.classList.remove('gl')};
+
+async function main(){
+const T=await import('../../assets/three/three.module.min.js');
+await document.fonts.ready;
+const M=CS.M, V=(x,y,z)=>new T.Vector3(x,y,z), PI=Math.PI, DEG=PI/180;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), ramp=(v,a,b)=>clamp((v-a)/(b-a)), ease=t=>t*t*(3-2*t), lerp=(a,b,t)=>a+(b-a)*t;
+
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.toneMapping=T.NeutralToneMapping;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFShadowMap;
+const scene=new T.Scene();
+
+/* a small studio for the metal to reflect */
+{
+  const env=new T.Scene(); env.background=new T.Color('#8d939d');
+  const card=(c,i,p,w,h)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(...p);m.lookAt(0,0,0);env.add(m)};
+  card('#ffffff',3.2,[0,9,1],9,6); card('#fff1df',2,[-8,3,4],4,7); card('#dfe8ff',1.4,[8,2,-3],3,8); card('#4a4f59',1,[0,-6,0],20,20); card('#ffffff',1.1,[3,2,9],6,2);
+  const pm=new T.PMREMGenerator(renderer); scene.environment=pm.fromScene(env,.04).texture; scene.environmentIntensity=.75; pm.dispose();
+}
+const key=new T.DirectionalLight('#fff3e2',2.2); key.position.set(-28,80,46); key.castShadow=true;
+key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:20,far:180});
+key.shadow.radius=5; key.shadow.bias=-.0004; key.shadow.normalBias=.12; scene.add(key);
+const fill=new T.DirectionalLight('#dce7ff',.55); fill.position.set(50,25,30); scene.add(fill);
+scene.add(new T.HemisphereLight('#f4f6fb','#9a8a76',.55));
+
+/* ---------- the machine ---------- */
+const metal=(color,o={})=>new T.MeshStandardMaterial({color,metalness:.55,roughness:.42,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...o});
+const steel=metal('#a9b1bb'), body=metal('#8b959f',{roughness:.48}), dark=metal('#565f6c',{roughness:.55,metalness:.45}), bright=metal('#d3d8de',{metalness:.75,roughness:.3});
+const machine=new T.Group(), parts=[];
+function add(geo,mat,x=0,y=0,z=0,o={}){
+  const m=new T.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; machine.add(m); if(!o.plain)parts.push(m); return m;
+}
+/* box with chamfered edges */
+/* each shape carries an evenly spaced, coarser twin for the scan mesh */
+const N=v=>Math.max(1,Math.round(v/3.2));
+function block(w,h,d,c=.18){
+  const s=new T.Shape(), x=w/2-c, y=h/2-c;
+  s.moveTo(-x,-y); s.lineTo(x,-y); s.lineTo(x,y); s.lineTo(-x,y); s.closePath();
+  const g=new T.ExtrudeGeometry(s,{depth:d-2*c,bevelEnabled:true,bevelThickness:c,bevelSize:c,bevelSegments:1,curveSegments:1});
+  g.translate(0,0,-(d-2*c)/2); g.userData.scan=new T.BoxGeometry(w,h,d,N(w),N(h),N(d)); return g;
+}
+/* round part along x, with chamfered rims */
+function drum(r,len,c=.18,seg=48){
+  const h=len/2, p=[[0,-h],[r-c,-h],[r,-h+c],[r,h-c],[r-c,h],[0,h]].map(a=>new T.Vector2(...a));
+  const g=new T.LatheGeometry(p,seg).toNonIndexed(); g.computeVertexNormals();
+  /* round the side, keep the rims crisp */
+  const pos=g.attributes.position,nor=g.attributes.normal;
+  for(let i=0;i<pos.count;i++){
+    if(Math.abs(nor.getY(i))>.3)continue;
+    const v=V(pos.getX(i),0,pos.getZ(i)).normalize(); nor.setXYZ(i,v.x,0,v.z);
+  }
+  g.rotateZ(-PI/2); g.userData.scan=new T.CylinderGeometry(r,r,len,Math.max(8,Math.round(2*PI*r/3)),N(len)).rotateZ(-PI/2); return g;
+}
+const vert=g=>{g.userData.scan?.rotateZ(PI/2);return g.rotateZ(PI/2)};
+const side=g=>{g.userData.scan?.rotateY(PI/2);return g.rotateY(PI/2)};
+const bolt=(x,y,z,axis,r=.45)=>{const g=drum(r,.5,.1,6); if(axis==='y')vert(g); if(axis==='z')side(g); add(g,bright,x,y,z,{plain:true})};
+function flange(axis,x,y,z,r,t,pipeR){
+  const g=drum(r,t,.22); if(axis==='y')vert(g); add(g,steel,x,y,z);
+  const bore=drum(pipeR*.72,.12,.03,32); if(axis==='y')vert(bore);
+  add(bore,dark,x+(axis==='x'?t/2:0),y+(axis==='y'?t/2-.02:0),z,{plain:true});
+  for(let i=0;i<8;i++){const a=(i+.5)*PI/4,c=Math.cos(a)*r*.76,s=Math.sin(a)*r*.76;
+    axis==='x'?bolt(x+t/2,y+c,z+s,'x',.42):bolt(x+c,y+t/2,z+s,'y',.4)}
+}
+const [bx0,bx1,bz0,bz1]=M.base, AXIS=12;
+/* skid: two channel rails, cross members and a top plate */
+for(const z of [bz0+1.3,bz1-1.3]){ add(block(40,.7,2.6),dark,0,.35,z); add(block(40,1.6,.8),dark,0,1.5,z+(z<0?-.9:.9)); add(block(40,.7,2.6),dark,0,2.65,z); }
+for(const x of [-18.8,-6,7,18.8]) add(block(2.4,2.3,11),dark,x,1.45,0);
+add(block(40,.5,12.4,.12),dark,0,2.75,0);
+for(const x of [-18.5,18.5])for(const z of [bz0+1.3,bz1-1.3]) bolt(x,3.15,z,'y',.65);
+/* motor */
+add(drum(6,13,.5),body,-9.5,AXIS,0);
+for(let i=0;i<28;i++){const a=i*2*PI/28; if(Math.sin(a)>.93)continue; const f=add(block(11,.9,.34,.08),body,-9.6,AXIS+6.1*Math.sin(a),6.1*Math.cos(a),{plain:true}); f.rotation.x=-a+PI/2}
+add(drum(6.5,.9,.25),steel,-15.6,AXIS,0); add(drum(6.5,.9,.25),steel,-3.4,AXIS,0);
+add(drum(6.6,4,.7),dark,-18,AXIS,0);
+for(const r of [1.6,3.1,4.6]) add(new T.TorusGeometry(r,.22,6,40).rotateY(PI/2),bright,-19.78,AXIS,0,{plain:true});
+add(drum(.8,.4,.15),bright,-19.8,AXIS,0,{plain:true});
+for(const x of [-14,-5]){ add(block(2.4,3.6,9),body,x,4.8,0); add(block(3,.9,13),body,x,3.45,0); for(const z of [-5.6,5.6])bolt(x,4.05,z,'y',.5) }
+add(block(5.4,2.6,5,.4),body,-9.5,19,0); add(block(6,.5,5.6,.15),steel,-9.5,20.5,0);
+for(const x of [-11.6,-7.4])for(const z of [-2,2]) bolt(x,20.9,z,'y',.28);
+add(side(drum(.8,2.2,.2,20)),dark,-9.5,19,3.4);
+add(new T.TorusGeometry(1.05,.35,10,28),steel,-13.6,18.8,0,{plain:true});
+/* shaft, coupling guard and bearing housing */
+add(drum(1.4,7,.1),bright,-.8,AXIS,0,{plain:true});
+const yellow=metal('#e0a020',{metalness:.3,roughness:.45,side:T.DoubleSide});
+add(new T.CylinderGeometry(3.4,3.4,4.6,12,2,true,0,PI).rotateZ(PI/2),yellow,-.3,AXIS,0);
+for(const z of [-3.4,3.4]) add(block(4.6,8.6,.3,.08),yellow,-.3,7.75,z);
+add(drum(3.6,4,.4),body,4,AXIS,0); add(drum(4.3,1,.25),steel,6.4,AXIS,0); add(drum(4,.7,.2),steel,2.2,AXIS,0);
+add(block(3.2,6,7,.3),body,4,6,0); add(block(4.4,.8,11),body,4,3.4,0); for(const z of [-4.6,4.6])bolt(4,3.95,z,'y',.5);
+/* pump casing: a spiral scroll, seen face-on along x */
+{
+  const s=new T.Shape();
+  for(let i=0;i<=72;i++){const a=i/72*2*PI, r=6.3+1.35*(i/72); const u=r*Math.cos(a+PI*.1),v=r*Math.sin(a+PI*.1); i?s.lineTo(u,v):s.moveTo(u,v)}
+  s.closePath();
+  const g=new T.ExtrudeGeometry(s,{depth:4.8,bevelEnabled:true,bevelThickness:.6,bevelSize:.35,bevelSegments:3});
+  g.translate(0,0,-2.4).rotateY(PI/2);
+  g.userData.scan=new T.ExtrudeGeometry(new T.Shape(s.getPoints().filter((q,i)=>i%5===0)),{depth:6,bevelEnabled:false,steps:2}).translate(0,0,-3).rotateY(PI/2);
+  add(g,body,10,AXIS,0);
+}
+add(drum(5.4,.6,.2),steel,13,AXIS,0); for(let i=0;i<10;i++){const a=i*PI/5;bolt(13.4,AXIS+4.6*Math.cos(a),4.6*Math.sin(a),'x',.36)}
+add(block(4,3,9,.3),body,10,4.4,0); add(block(5,.8,12),body,10,3.4,0); for(const z of [-5,5])bolt(10,3.95,z,'y',.5);
+/* suction pipe and flange */
+add(drum(2.8,7.6,.1),steel,17,AXIS,0); add(drum(3.5,1.2,.3),body,13.8,AXIS,0);
+flange('x',M.suction.x-.95,AXIS,0,M.suction.r,1.4,2.8);
+/* discharge pipe and flange, rising from the front of the casing */
+const {x:dx,z:dz}=M.disch;
+add(vert(drum(2.5,12,.1)),steel,dx,18.6,dz);
+add(vert(drum(3.2,1.6,.35)),body,dx,13.6,dz);
+flange('y',dx,M.H-.95,dz,M.disch.r,1.4,2.5);
+add(drum(.35,2.2,.05,12).rotateY(PI/2),bright,dx,20.5,dz+2.7,{plain:true});
+add(side(drum(1.5,.9,.2,32)),steel,dx,20.5,dz+3.5);
+add(new T.CircleGeometry(1.2,32),new T.MeshBasicMaterial({color:'#f6f4ee'}),dx,20.5,dz+3.97,{plain:true});
+{const n=add(new T.PlaneGeometry(.12,1),new T.MeshBasicMaterial({color:'#04183a'}),dx+.25,20.75,dz+3.99,{plain:true}); n.rotation.z=-.6}
+scene.add(machine);
+
+/* ---------- the scan: a triangle mesh laid over every surface ---------- */
+const CX=CS.C[0], CZ=CS.C[1];
+const scanU={uSweep:{value:0},uMid:{value:new T.Vector2(CX,CZ)}};
+const meshMat=new T.MeshBasicMaterial({color:'#0b3270',wireframe:true,transparent:true,opacity:.6,depthWrite:false,toneMapped:false,side:T.DoubleSide});
+let scanMesh;
+{
+  machine.updateMatrixWorld(true);
+  const out=[], MAX=3.6*3.6;
+  const split=(a,b,c,n)=>{
+    const ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ca=c.distanceToSquared(a),m=Math.max(ab,bc,ca);
+    if(m<=MAX||n>8){out.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);return}
+    if(m===ab){const h=a.clone().lerp(b,.5);split(a,h,c,n+1);split(h,b,c,n+1)}
+    else if(m===bc){const h=b.clone().lerp(c,.5);split(a,b,h,n+1);split(a,h,c,n+1)}
+    else{const h=c.clone().lerp(a,.5);split(a,b,h,n+1);split(h,b,c,n+1)}
+  };
+  for(const p of parts){
+    const src=p.geometry.userData.scan||p.geometry, g=src.index?src.toNonIndexed():src, a=g.attributes.position;
+    for(let i=0;i<a.count;i+=3){
+      const t=[0,1,2].map(k=>V().fromBufferAttribute(a,i+k).applyMatrix4(p.matrixWorld));
+      if(t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0])).lengthSq()>.02)split(...t,0);
+    }
+  }
+  const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(out,3));
+  meshMat.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,scanU);
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;uniform float uSweep;uniform vec2 uMid;')
+      .replace('#include <color_fragment>','#include <color_fragment>\nif(mod(atan(vP.x-uMid.x,vP.z-uMid.y)+7.8539816,6.2831853)>uSweep)discard;');
+  };
+  scanMesh=new T.Mesh(g,meshMat); scanMesh.frustumCulled=false; machine.add(scanMesh);
+}
+
+/* ---------- the iPad that walks around ---------- */
+const tablet=new T.Group(), tabMat=new T.MeshBasicMaterial({color:'#04183a',transparent:true,toneMapped:false});
+{
+  const rr=(w,h,r,p=new T.Shape())=>{const x=w/2,y=h/2;p.moveTo(-x+r,-y);p.lineTo(x-r,-y);p.quadraticCurveTo(x,-y,x,-y+r);p.lineTo(x,y-r);p.quadraticCurveTo(x,y,x-r,y);p.lineTo(-x+r,y);p.quadraticCurveTo(-x,y,-x,y-r);p.lineTo(-x,-y+r);p.quadraticCurveTo(-x,-y,-x+r,-y);return p};
+  const s=rr(11,8,1.2); s.holes.push(rr(9.6,6.6,.5,new T.Path()));
+  tablet.add(new T.Mesh(new T.ExtrudeGeometry(s,{depth:.5,bevelEnabled:false}),tabMat));
+  const glass=new T.Mesh(new T.PlaneGeometry(9.6,6.6),new T.MeshBasicMaterial({color:'#04183a',transparent:true,opacity:.07,depthWrite:false,side:T.DoubleSide,toneMapped:false}));
+  tablet.add(glass); tablet.userData.glass=glass.material;
+}
+const sight=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(24),3)),new T.LineBasicMaterial({color:'#04183a',transparent:true,opacity:.25,toneMapped:false}));
+sight.frustumCulled=false; scene.add(tablet,sight);
+function placeTablet(t){
+  tablet.position.set(CX+31*Math.sin(t),29,CZ+22*Math.cos(t));
+  const to=V(CX,12,CZ); tablet.lookAt(to); tablet.updateMatrixWorld();
+  const p=sight.geometry.attributes.position;
+  [[-4.8,-3.3],[4.8,-3.3],[4.8,3.3],[-4.8,3.3]].forEach(([x,y],i)=>{
+    const c=tablet.localToWorld(V(x,y,0)), e=c.clone().lerp(to,.55);
+    p.setXYZ(i*2,c.x,c.y,c.z); p.setXYZ(i*2+1,e.x,e.y,e.z);
+  });
+  p.needsUpdate=true;
+}
+
+/* ---------- dimension lines ---------- */
+function dimSet(){
+  const group=new T.Group(), mat=new T.MeshBasicMaterial({color:'#04183a',transparent:true,toneMapped:false});
+  const unit=new T.CylinderGeometry(1,1,1,8), cone=new T.ConeGeometry(.6,2,12);
+  const line=(a,b,r=.13)=>{const d=b.clone().sub(a),m=new T.Mesh(unit,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());group.add(m)};
+  const head=(at,dir)=>{const m=new T.Mesh(cone,mat);m.position.copy(at).addScaledVector(dir,-1);m.quaternion.setFromUnitVectors(V(0,1,0),dir);group.add(m)};
+  /* a, b: the two measured corners; off: how far out the line sits */
+  const dim=(a,b,off)=>{
+    const o=off.clone().normalize(), A=a.clone().add(off), B=b.clone().add(off), d=B.clone().sub(A).normalize();
+    line(a.clone().addScaledVector(o,.6),A.clone().addScaledVector(o,1.2),.07); line(b.clone().addScaledVector(o,.6),B.clone().addScaledVector(o,1.2),.07);
+    line(A,B); head(B,d); head(A,d.clone().negate()); return A.lerp(B,.5);
+  };
+  return {group,mat,line,dim};
+}
+const home=CS.at(0).m, H=M.H, ext=CS.at(0).home, x0=ext.x0,x1=ext.x1,z0=ext.y0,z1=ext.y1;
+/* the thin box around the machine, with L, W and H */
+const measure=dimSet(); scene.add(measure.group);
+for(const y of [0,H])for(const z of [z0,z1]) measure.line(V(x0,y,z),V(x1,y,z),.09);
+for(const y of [0,H])for(const x of [x0,x1]) measure.line(V(x,y,z0),V(x,y,z1),.09);
+for(const x of [x0,x1])for(const z of [z0,z1]) measure.line(V(x,0,z),V(x,H,z),.09);
+const atL=measure.dim(V(x0,0,z1),V(x1,0,z1),V(0,0,5)), atW=measure.dim(V(x1,0,z0),V(x1,0,z1),V(5,0,0)), atH=measure.dim(V(x0,0,z1),V(x0,H,z1),V(-4,0,2));
+
+/* ---------- the crate ---------- */
+function woodTexture(base,grain,seed){
+  const c=document.createElement('canvas'); c.width=c.height=1024; const g=c.getContext('2d');
+  let s=seed; const R=()=>(s=(s*16807)%2147483647)/2147483647;
+  g.fillStyle=base; g.fillRect(0,0,1024,1024);
+  for(let i=0;i<26;i++){g.fillStyle=`rgba(${R()<.5?'255,240,205':'150,105,55'},${.04+R()*.07})`;g.fillRect(0,R()*1024,1024,8+R()*90)}
+  for(let i=0;i<230;i++){
+    const y=R()*1024, a=2+R()*7, f=(1+(R()*3|0))*PI*2/1024, ph=R()*7;
+    g.strokeStyle=`rgba(${grain},${.07+R()*R()*.4})`; g.lineWidth=.6+R()*R()*4; g.beginPath();
+    for(let x=0;x<=1024;x+=16){const yy=y+a*Math.sin(x*f+ph)+a*.4*Math.sin(x*f*3+ph*2);x?g.lineTo(x,yy):g.moveTo(x,yy)}
+    g.stroke();
+  }
+  for(let i=0;i<5;i++){
+    const x=R()*1024,y=R()*1024,l=120+R()*220;
+    for(let k=1;k<7;k++){g.strokeStyle=`rgba(${grain},${.26-k*.025})`;g.lineWidth=1.6;g.beginPath();g.moveTo(x-l*k*.45,y-k*7);g.quadraticCurveTo(x+l*k*.22,y,x-l*k*.45,y+k*7);g.stroke()}
+  }
+  for(let i=0;i<9;i++){const x=R()*1024,y=R()*1024,r=3+R()*6;g.fillStyle=`rgba(${grain},.55)`;g.beginPath();g.ellipse(x,y,r*2.2,r*.8,0,0,7);g.fill()}
+  for(let i=0;i<9000;i++){g.fillStyle=`rgba(${grain},${R()*.22})`;g.fillRect(R()*1024,R()*1024,2+R()*5,1)}
+  return c;
+}
+function plyTexture(){
+  const c=document.createElement('canvas'); c.width=256; c.height=64; const g=c.getContext('2d');
+  ['#dfc08a','#8f6b40','#ecd4a6','#a47c4c','#e4c794','#8f6b40','#dcbd87'].forEach((col,i,a)=>{g.fillStyle=col;g.fillRect(0,i*64/a.length,256,64/a.length+1)});
+  let s=9; for(let i=0;i<700;i++){s=(s*16807)%2147483647;g.fillStyle='rgba(80,50,20,.18)';g.fillRect(s%256,(s>>8)%64,2,1)}
+  return c;
+}
+const tex=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
+const faceTex=tex(woodTexture('#e3c490','146,98,48',7)), lumberTex=tex(woodTexture('#d2ab72','118,74,32',31)), plyTex=tex(plyTexture());
+function crateMats(){
+  const m=(map,o={})=>new T.MeshStandardMaterial({map,roughness:.72,metalness:0,envMapIntensity:.55,...o});
+  return {face:m(faceTex),lumber:m(lumberTex),edge:m(plyTex),nail:new T.MeshStandardMaterial({color:'#6d727a',metalness:.7,roughness:.45})};
+}
+let grainSeed=0;
+/* a board: grain runs along its longest side; thin sides of a panel show the plies */
+function board(G,w,h,d,x,y,z,lumber=false){
+  const kit=G.userData.kit, g=new T.BoxGeometry(w,h,d), p=g.attributes.position, uv=g.attributes.uv, dims=[w,h,d];
+  const order=[0,1,2].sort((a,b)=>dims[b]-dims[a]), long=order[0], thin=order[2];
+  const off=(grainSeed++*.3819)%1, mats=[];
+  for(let f=0;f<6;f++){
+    const axis=f>>1, isEdge=!lumber&&axis!==thin;
+    for(let i=f*4;i<f*4+4;i++){
+      const c=[p.getX(i),p.getY(i),p.getZ(i)], rest=[0,1,2].filter(a=>a!==axis);
+      const u=rest.includes(long)?long:rest[0], v=rest.find(a=>a!==u);
+      if(isEdge) uv.setXY(i,c[u]/12,c[v]/dims[v]+.5); else uv.setXY(i,c[u]/48+off,c[v]/48+off*.7);
+    }
+    mats.push(lumber?kit.lumber:isEdge?kit.edge:kit.face);
+  }
+  const m=new T.Mesh(g,mats); m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; G.add(m); return m;
+}
+const nailGeo=new T.CylinderGeometry(.22,.26,.14,10);
+function nail(G,x,y,z,axis){const m=new T.Mesh(nailGeo,G.userData.kit.nail);m.position.set(x,y,z);if(axis==='z')m.rotation.x=PI/2;G.add(m)}
+
+const P=M.pad, LIFT=3.5, PT=.75, BT=.7, BW=2.2;
+const ix0=x0-P,ix1=x1+P,iz0=z0-P,iz1=z1+P, IH=H+P, IL=ix1-ix0, IW=iz1-iz0, mx=(ix0+ix1)/2, mz=(iz0+iz1)/2;
+const OL=IL+2*PT, OW=IW+2*PT;
+const piece=()=>{const G=new T.Group(); G.userData.kit=crateMats(); scene.add(G); return G};
+/* pallet: three runners and the deck */
+const pallet=piece();
+for(const z of [iz0-PT+1.6,mz,iz1+PT-1.6]) board(pallet,OL,LIFT-PT,3,mx,(LIFT-PT)/2,z,true);
+board(pallet,OL,PT,OW,mx,LIFT-PT/2,mz);
+/* a wall with its frame: local x along it, y up, z outward, inner face at z=0 */
+function wall(w,h,brace){
+  const G=piece();
+  board(G,w,h,PT,0,h/2,PT/2);
+  const z=PT+BT/2, n=PT+BT+.05;
+  board(G,w,BW,BT,0,BW/2,z,true); board(G,w,BW,BT,0,h-BW/2,z,true);
+  for(const s of [-1,1]) board(G,BW,h-2*BW,BT,s*(w/2-BW/2),h/2,z,true);
+  if(brace){const run=w-2*BW,rise=h-2*BW,a=Math.atan2(rise,run); const b=board(G,Math.hypot(run,rise)-BW*1.2,BW,BT*.9,0,h/2,z-.04,true); b.rotation.z=a*brace}
+  for(const x of [-w/2+1.1,-w/4,0,w/4,w/2-1.1]){nail(G,x,1.1,n,'z');nail(G,x,h-1.1,n,'z')}
+  return G;
+}
+const back=wall(OL,IH,1), left=wall(IW,IH,1), right=wall(IW,IH,-1);
+left.rotation.y=-PI/2; right.rotation.y=PI/2; back.rotation.y=PI;
+/* the lid */
+const lid=piece();
+{const W=OW, L=OL+2*BT;
+  board(lid,L,PT,W+BT,0,PT/2,-BT/2);
+  for(const z of [W/2-BW/2,-W/2-BT+BW/2]) board(lid,L,BT,BW,0,PT+BT/2,z,true);
+  for(const x of [-L/2+BW/2,0,L/2-BW/2]) board(lid,BW,BT,W+BT-2*BW,x,PT+BT/2,-BT/2,true);
+  for(const x of [-L/2+1.1,0,L/2-1.1])for(const z of [W/2-1.1,-W/2-BT+1.1]) nail(lid,x,PT+BT+.05,z,'y');
+  lid.traverse(o=>{if(o.isMesh)o.castShadow=false});
+}
+function show(G,t){
+  G.visible=t>.001; const a=ease(clamp(t*2.2));
+  for(const m of Object.values(G.userData.kit)){const tr=a<1; if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true} m.opacity=a}
+}
+const crateDim=dimSet(); scene.add(crateDim.group);
+const atCL=crateDim.dim(V(ix0,.15,iz1+PT),V(ix1,.15,iz1+PT),V(0,0,4.5)), atCW=crateDim.dim(V(ix0-PT-BT,.15,iz0),V(ix0-PT-BT,.15,iz1),V(-4.5,0,0));
+
+/* ---------- floor ---------- */
+const floor=new T.Mesh(new T.PlaneGeometry(400,400).rotateX(-PI/2),new T.ShadowMaterial({color:'#3a3140',opacity:.17}));
+floor.receiveShadow=true; scene.add(floor);
+const blob=(()=>{
+  const c=document.createElement('canvas'); c.width=512; c.height=256; const g=c.getContext('2d');
+  g.shadowColor='rgba(38,28,30,.55)'; g.shadowBlur=42; g.shadowOffsetX=1000; g.fillRect(-1000+64,56,384,144);
+  const m=new T.Mesh(new T.PlaneGeometry(40*512/384,16*256/144).rotateX(-PI/2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false}));
+  m.renderOrder=-1; scene.add(m); return m;
+})();
+
+/* ---------- labels ---------- */
+const tag=text=>{const s=document.createElement('span');s.className='tag';s.textContent=text;s.setAttribute('aria-hidden','true');view.append(s);return s};
+const tags=[
+  {el:tag('L '+home.l+' in'),at:atL},{el:tag('W '+home.w+' in'),at:atW},{el:tag('H '+H+' in'),at:atH},
+  {el:tag('Crate '+home.cl+' in'),at:atCL,crate:true},{el:tag(home.cw+' in'),at:atCW,crate:true}
+];
+
+/* ---------- camera: one framing for scanning, one for measuring, one for the crate ---------- */
+const DIST=240, EL=24*DEG, camera=new T.PerspectiveCamera(20,1,20,600);
+const AZ={scan:28*DEG,measure:30*DEG,crate:-19*DEG};
+const corners=(a,b,c,d,e,f)=>{const r=[];for(const x of [a,b])for(const y of [c,d])for(const z of [e,f])r.push(V(x,y,z));return r};
+const FIT={
+  scan:[...corners(x0,x1,0,H,z0,z1),...Array.from({length:16},(_,i)=>{const a=i/16*2*PI;return V(CX+31*Math.sin(a),i%2?33.5:24.5,CZ+22*Math.cos(a))})],
+  measure:corners(x0-6,x1+7,0,H+1,z0,z1+7),
+  crate:corners(ix0-PT-BT-6,ix1+PT+BT,0,LIFT+IH+PT+BT,iz0-PT-BT,iz1+PT+6)
+};
+const mid=V(CX,13,CZ);
+function viewFrom(az){
+  camera.position.set(mid.x+DIST*Math.cos(EL)*Math.sin(az),mid.y+DIST*Math.sin(EL),mid.z+DIST*Math.cos(EL)*Math.cos(az));
+  camera.lookAt(mid); camera.updateMatrixWorld();
+}
+let W=1,Hp=1; const fits={};
+function fitAll(){
+  /* 100 world units across a square frame at the target distance */
+  camera.aspect=1; camera.fov=2*Math.atan(50/DIST)/DEG; camera.clearViewOffset(); camera.updateProjectionMatrix();
+  for(const k in FIT){
+    viewFrom(AZ[k]); let a=9,b=-9,c=9,d=-9;
+    for(const p of FIT[k]){const q=p.clone().project(camera);a=Math.min(a,q.x);b=Math.max(b,q.x);c=Math.min(c,q.y);d=Math.max(d,q.y)}
+    const narrow=W<600, w=(b-a)*50, h=(d-c)*50;
+    fits[k]={unit:Math.min(W*(narrow?.95:.94)/w,Hp*.9/h),x:(a+b)*25,y:(c+d)*25};
+  }
+}
+
+/* ---------- state: 0 bare, 1 scanned, 2 measured, 3 crated ---------- */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const still=location.search.includes('still');
+let p=still||reduce.matches?3:0, goal=3, hold=p<goal?.35:0, spin=0, raf=0, last=0, seen=true, dirty=true, frames=0;
+
+function apply(){
+  const s=clamp(p), m=clamp(p-1), c=clamp(p-2);
+  /* scan */
+  scanU.uSweep.value=s*2*PI+.001;
+  meshMat.opacity=.6*(1-ramp(m,0,.55)); scanMesh.visible=s>.001&&meshMat.opacity>.01;
+  const ta=ramp(s,0,.06)*(1-ramp(m,0,.3));
+  tablet.visible=sight.visible=ta>.01; tabMat.opacity=ta; tablet.userData.glass.opacity=.08*ta; sight.material.opacity=.28*ta;
+  if(tablet.visible)placeTablet(s*2*PI);
+  /* measure */
+  const mo=ramp(m,0,.6)*(1-ramp(c,0,.3));
+  measure.group.visible=mo>.01; measure.mat.opacity=mo;
+  /* crate: the pallet slides under, the machine lifts, walls close, the lid comes down */
+  const lift=ease(ramp(c,0,.3));
+  machine.position.y=LIFT*lift;
+  show(pallet,ramp(c,0,.3)); pallet.position.x=-14*(1-lift);
+  const put=(G,t,x,y,z,ox,oy,oz)=>{show(G,t);const k=1-ease(t);G.position.set(x+ox*k,y+oy*k,z+oz*k)};
+  put(back,ramp(c,.2,.58),mx,LIFT,iz0, 0,10,-16);
+  put(left,ramp(c,.34,.72),ix0,LIFT,mz, -9,11,0);
+  put(right,ramp(c,.46,.84),ix1,LIFT,mz, 9,11,0);
+  put(lid,ramp(c,.64,1),mx,LIFT+IH,mz, 0,18,0);
+  /* the crate's own dimensions belong to the front, so they fade out when it is turned away */
+  const away=Math.abs(Math.atan2(Math.sin(spin),Math.cos(spin)));
+  const cd=ramp(c,.82,1)*(1-ramp(away,.45,.75)); crateDim.group.visible=cd>.01; crateDim.mat.opacity=cd;
+  blob.material.opacity=1-lift*.35; blob.scale.set(lerp(1,OL/40,lift),1,lerp(1,OW/16,lift)); blob.position.set(lerp(0,mx,lift),.03,lerp(0,mz,lift));
+  for(const t of tags) t.o=t.crate?cd:ramp(m,.45,.9)*(1-ramp(c,0,.2));
+  /* camera */
+  const a=ease(ramp(p,.85,1.7)), b=ease(ramp(c,0,.75));
+  const mix=k=>lerp(lerp(fits.scan[k],fits.measure[k],a),fits.crate[k],b);
+  viewFrom(lerp(lerp(AZ.scan,AZ.measure,a),AZ.crate,b)+spin);
+  const unit=mix('unit');
+  camera.aspect=W/Hp; camera.fov=2*Math.atan(Hp/2/(unit*DIST))/DEG;
+  camera.setViewOffset(W,Hp,mix('x')*unit,-mix('y')*unit,W,Hp);
+  camera.updateProjectionMatrix();
+}
+function draw(){
+  apply(); renderer.render(scene,camera); frames++;
+  const q=V();
+  for(const t of tags){
+    t.el.style.opacity=t.o; if(t.o<=0)continue;
+    q.copy(t.at).project(camera);
+    const w=t.el.offsetWidth,h=t.el.offsetHeight;
+    t.el.style.transform=`translate(${Math.round(clamp((q.x+1)/2*W-w/2,4,W-w-4))}px,${Math.round(clamp((1-q.y)/2*Hp-h/2,4,Hp-h-4))}px)`;
+  }
+}
+/* seconds each stage takes */
+const SECONDS=[4.2,1.1,2.8];
+function tick(t){
+  raf=0;
+  const dt=last?Math.min((t-last)/1000,.05):1/60; last=t;
+  let moving=false;
+  if(p!==goal){
+    moving=true;
+    if(hold>0)hold-=dt;
+    else{
+      const dir=Math.sign(goal-p), seg=Math.max(0,Math.min(2,dir>0?Math.floor(p):Math.ceil(p)-1));
+      let next=p+dir*dt/SECONDS[seg]*(dir<0?2.2:1);
+      /* pause on the measurements on the way to the crate */
+      if(dir>0&&p<2&&next>=2&&goal>2){next=2;hold=1.1}
+      p=dir>0?Math.min(next,goal):Math.max(next,goal);
+    }
+  }
+  if(dirty||(moving&&hold<=0)){dirty=false;draw()}
+  if(p!==goal)ask(); else last=0;
+}
+const ask=()=>{if(seen&&!document.hidden&&!raf)raf=requestAnimationFrame(tick)};
+const NAMES={1:'Scanned. A triangle mesh covers the machine.',2:`Measured. ${home.l} by ${home.w} by ${H} inches.`,3:`Crated. The crate is ${home.cl} by ${home.cw} inches, with one side open.`};
+const press=n=>buttons.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===n));
+function go(n){
+  if(n===1&&goal===1&&p===1&&!reduce.matches)p=0; /* scan again */
+  goal=n; hold=0; if(reduce.matches)p=n; press(n); said.textContent=NAMES[n]; dirty=true; ask();
+}
+buttons.forEach(b=>b.addEventListener('click',()=>go(+b.dataset.p)));
+
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{if(e.button)return;drag={x:e.clientX};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;spin-=(e.clientX-drag.x)*.008;drag.x=e.clientX;dirty=true;ask()});
+for(const n of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(n,()=>drag=null);
+canvas.addEventListener('keydown',e=>{
+  const k={ArrowLeft:1,ArrowRight:-1}[e.key];
+  if(k){e.preventDefault();spin+=k*15*DEG;dirty=true;ask()}
+});
+function size(){
+  const w=view.clientWidth,h=view.clientHeight; if(!w||!h)return; W=w;Hp=h;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); renderer.setSize(W,Hp,false);
+  fitAll(); draw(); ask();
+}
+press(goal);
+view.classList.add('gl'); root.classList.remove('nogl');
+size();
+new ResizeObserver(size).observe(view);
+new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen){dirty=true;last=0;ask()}else{cancelAnimationFrame(raf);raf=0;last=0}}).observe(view);
+document.addEventListener('visibilitychange',()=>{last=0;ask()});
+canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(raf);seen=false;fail()});
+window.__crate={get p(){return p},set p(v){p=goal=v;dirty=true;draw()},set spin(v){spin=v;draw()},get frames(){return frames},size:()=>({l:x1-x0,w:z1-z0,h:new T.Box3().setFromObject(machine).max.y-machine.position.y,box:new T.Box3().setFromObject(machine)})};
+}
+main().catch(fail);
+
+</script>
+
+</body>
+</html>
